@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { IonPage, IonContent, IonProgressBar, onIonViewWillEnter } from '@ionic/vue';
+import { IonPage, IonContent, onIonViewWillEnter } from '@ionic/vue';
 import { useReportStore } from '@/modules/reports';
 import ReportList from '@/modules/reports/components/ReportList.vue';
 import BaseHeader from '@/core/components/BaseHeader.vue';
@@ -15,9 +15,7 @@ onIonViewWillEnter(() => {
 
 <template>
   <ion-page>
-    <BaseHeader title="Reports">
-      <ion-progress-bar v-if="reportStore.isLoading" type="indeterminate" />
-    </BaseHeader>
+    <BaseHeader title="Reports" :loading="reportStore.isLoading" show-sync-indicator />
 
     <ion-content fullscreen>
       <ReportTotalAmount />

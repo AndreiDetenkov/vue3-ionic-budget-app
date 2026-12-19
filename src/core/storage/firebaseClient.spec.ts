@@ -441,5 +441,38 @@ describe('firebaseClient', () => {
       expect(controller.getCurrentUser()).toBeNull();
       expect(controller.isSyncEnabled()).toBe(false);
     });
+
+    it('emits sync state transitions via subscribeSyncState without eagerly initializing Firestore', async () => {
+      const local = createLocalStorage({
+        storageKey: 'firebase-client-sync-state-test',
+        categories: [...DEFAULT_CATEGORIES],
+      });
+      const controller = createFirebaseCloudController(local, { allowedEmails: TEST_ALLOWED_EMAILS });
+      const states: boolean[] = [];
+
+      const unsubscribe = controller.subscribeSyncState?.((syncing) => {
+        states.push(syncing);
+      });
+
+      expect(states).toEqual([false]);
+      expect(mocks.getFirestoreMock).not.toHaveBeenCalled();
+
+      mocks.signInWithPopupMock.mockResolvedValueOnce({
+        user: {
+          uid: 'u3',
+          email: TEST_ALLOWED_EMAILS[0],
+          emailVerified: true,
+          displayName: 'User Three',
+        },
+      });
+      await controller.signInWithGoogle();
+
+      await controller.syncNow();
+      expect(states).toEqual([false, true, false]);
+
+      unsubscribe?.();
+      await controller.syncNow();
+      expect(states).toEqual([false, true, false]);
+    });
   });
 });

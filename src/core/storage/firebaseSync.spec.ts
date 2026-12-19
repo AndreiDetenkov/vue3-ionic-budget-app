@@ -855,4 +855,65 @@ describe('firebaseSync engine', () => {
     await service.syncNow();
     expect(fetchCategoriesSpy).toHaveBeenLastCalledWith(null);
   });
+
+  it('notifies subscribeSyncState listeners on sync start, completion, error, deduplicated calls, and unsubscribe', async () => {
+    let resolveFetch: (() => void) | null = null;
+    let rejectFetch: ((err: Error) => void) | null = null;
+    let callCount = 0;
+
+    const remote: FirebaseRemoteAdapter = {
+      fetchCategoriesSince: () => {
+        callCount += 1;
+        return new Promise<StoredCategory[]>((resolve, reject) => {
+          resolveFetch = () => resolve([]);
+          rejectFetch = reject;
+        });
+      },
+      fetchTransactionsSince: vi.fn().mockResolvedValue([]),
+      upsertBatch: vi.fn().mockResolvedValue(undefined),
+    };
+
+    const local = createLocalStorage({ storageKey: 'sync-state-sub-local' });
+    const service = createFirebaseSyncService({ local, remote, cursorKey: 'sync-state-sub-cursor' });
+
+    const states: boolean[] = [];
+    const unsubscribe = service.subscribeSyncState((syncing) => {
+      states.push(syncing);
+    });
+
+    // Immediately emits current state (false)
+    expect(states).toEqual([false]);
+
+    // Deduplicated concurrent syncNow() emits true once and false once
+    const p1 = service.syncNow();
+    const p2 = service.syncNow();
+    expect(states).toEqual([false, true]);
+    expect(service.isSyncInFlight()).toBe(true);
+
+    await vi.waitFor(() => expect(resolveFetch).toBeTypeOf('function'));
+    resolveFetch!();
+    resolveFetch = null;
+    await Promise.all([p1, p2]);
+    expect(states).toEqual([false, true, false]);
+    expect(service.isSyncInFlight()).toBe(false);
+    expect(callCount).toBe(1);
+
+    // Sync failure still transitions true -> false
+    const failingSync = service.syncNow();
+    expect(states).toEqual([false, true, false, true]);
+    await vi.waitFor(() => expect(rejectFetch).toBeTypeOf('function'));
+    rejectFetch!(new Error('network down'));
+    rejectFetch = null;
+    await expect(failingSync).rejects.toThrow('network down');
+    expect(states).toEqual([false, true, false, true, false]);
+
+    // Unsubscribed listener stops receiving updates
+    unsubscribe();
+    resolveFetch = null;
+    const afterUnsub = service.syncNow();
+    await vi.waitFor(() => expect(resolveFetch).toBeTypeOf('function'));
+    resolveFetch!();
+    await afterUnsub;
+    expect(states).toEqual([false, true, false, true, false]);
+  });
 });
