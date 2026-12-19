@@ -171,4 +171,19 @@ describe('BaseHeader.vue', () => {
     expect(wrapper.find('ion-progress-bar').exists()).toBe(false);
     wrapper.unmount();
   });
+
+  it('receives sync updates when cloud controller is bound after mount', async () => {
+    setFirebaseCloud(null);
+
+    const wrapper = mount(BaseHeader, { props: { title: 'Transactions', showSyncIndicator: true } });
+    expect(wrapper.find('ion-progress-bar').exists()).toBe(false);
+
+    const mockCloud = createMockCloud();
+    setFirebaseCloud(mockCloud.controller);
+    mockCloud.emitSync(true);
+    await nextTick();
+
+    expect(wrapper.find('ion-progress-bar').exists()).toBe(true);
+    wrapper.unmount();
+  });
 });

@@ -1,78 +1,20 @@
 <script setup lang="ts">
-import { computed, shallowRef, watch } from 'vue';
+import { computed } from 'vue';
 import { IonHeader, IonProgressBar, IonTitle, IonToolbar } from '@ionic/vue';
-import { useFirebaseCloud } from '@/core/storage';
+import { useCloudSyncIndicator } from '@/core/composables/useCloudSyncIndicator';
 
-const MIN_SYNC_VISIBLE_MS = 300;
+const {
+  title,
+  loading = false,
+  showSyncIndicator = false,
+} = defineProps<{
+  title: string;
+  loading?: boolean;
+  showSyncIndicator?: boolean;
+}>();
 
-const props = withDefaults(
-  defineProps<{
-    title: string;
-    loading?: boolean;
-    showSyncIndicator?: boolean;
-  }>(),
-  {
-    loading: false,
-    showSyncIndicator: false,
-  },
-);
-
-const isSyncVisible = shallowRef(false);
-let hideTimer: ReturnType<typeof setTimeout> | null = null;
-let syncShownAt = 0;
-
-function clearHideTimer(): void {
-  if (hideTimer !== null) {
-    clearTimeout(hideTimer);
-    hideTimer = null;
-  }
-}
-
-watch(
-  () => props.showSyncIndicator,
-  (enabled, _prev, onCleanup) => {
-    if (!enabled) {
-      return;
-    }
-
-    const unsubscribe = useFirebaseCloud().subscribeSyncState?.((syncing) => {
-      if (syncing) {
-        clearHideTimer();
-        if (!isSyncVisible.value) {
-          syncShownAt = Date.now();
-          isSyncVisible.value = true;
-        }
-        return;
-      }
-
-      if (!isSyncVisible.value) {
-        return;
-      }
-
-      const remaining = Math.min(MIN_SYNC_VISIBLE_MS, MIN_SYNC_VISIBLE_MS - (Date.now() - syncShownAt));
-      if (remaining <= 0) {
-        clearHideTimer();
-        isSyncVisible.value = false;
-        return;
-      }
-
-      clearHideTimer();
-      hideTimer = setTimeout(() => {
-        hideTimer = null;
-        isSyncVisible.value = false;
-      }, remaining);
-    });
-
-    onCleanup(() => {
-      unsubscribe?.();
-      clearHideTimer();
-      isSyncVisible.value = false;
-    });
-  },
-  { immediate: true },
-);
-
-const isProgressVisible = computed(() => props.loading || isSyncVisible.value);
+const isSyncVisible = useCloudSyncIndicator(() => showSyncIndicator);
+const isProgressVisible = computed(() => loading || isSyncVisible.value);
 </script>
 
 <template>
