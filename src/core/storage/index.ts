@@ -12,10 +12,34 @@ function isLocalBudgetStorage(storage: BudgetStorage): storage is LocalBudgetSto
 
 const baseLocalStorage: LocalBudgetStorage = createLocalStorage();
 let activeCloud: FirebaseCloudController | null = null;
+let activeCloudSyncUnsub: (() => void) | null = null;
+let isProxySyncing = false;
+const proxySyncListeners = new Set<(syncing: boolean) => void>();
+
+function emitProxySyncState(next: boolean): void {
+  if (isProxySyncing === next) {
+    return;
+  }
+  isProxySyncing = next;
+  for (const listener of proxySyncListeners) {
+    listener(isProxySyncing);
+  }
+}
+
+function bindActiveCloudSync(cloud: FirebaseCloudController | null): void {
+  activeCloudSyncUnsub?.();
+  activeCloudSyncUnsub = null;
+  if (cloud?.subscribeSyncState) {
+    activeCloudSyncUnsub = cloud.subscribeSyncState(emitProxySyncState);
+  } else {
+    emitProxySyncState(false);
+  }
+}
 
 function getOrCreateDefaultCloud(): FirebaseCloudController {
   if (!activeCloud) {
     activeCloud = createFirebaseCloudController(baseLocalStorage);
+    bindActiveCloudSync(activeCloud);
   }
   return activeCloud;
 }
@@ -29,6 +53,13 @@ const cloudProxy: FirebaseCloudController = {
   isSyncEnabled: () => (activeCloud ? activeCloud.isSyncEnabled() : false),
   resetCursors: () => getOrCreateDefaultCloud().resetCursors(),
   isSyncInFlight: () => (activeCloud ? (activeCloud.isSyncInFlight?.() ?? false) : false),
+  subscribeSyncState: (listener) => {
+    proxySyncListeners.add(listener);
+    listener(isProxySyncing);
+    return () => {
+      proxySyncListeners.delete(listener);
+    };
+  },
 };
 
 const defaultLocalStorage: LocalBudgetStorage = createSyncedLocalStorage(baseLocalStorage, cloudProxy, () =>
@@ -76,6 +107,7 @@ export function useFirebaseCloud(): FirebaseCloudController {
 
 export function setFirebaseCloud(cloud: FirebaseCloudController | null): void {
   activeCloud = cloud;
+  bindActiveCloudSync(cloud);
 }
 
 export function toError(err: unknown): Error {

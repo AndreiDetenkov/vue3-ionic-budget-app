@@ -78,6 +78,7 @@ export interface FirebaseCloudController {
   isSyncEnabled(): boolean;
   resetCursors(): void;
   isSyncInFlight?(): boolean;
+  subscribeSyncState?(listener: (syncing: boolean) => void): () => void;
 }
 
 type FirestoreCategoryDoc = {
@@ -282,7 +283,19 @@ export function createFirebaseCloudController(
   let currentUser: FirebaseAuthUser | null = null;
   let authUnsubscribe: (() => void) | null = null;
   let syncService: FirebaseSyncService | null = null;
+  let isSyncing = false;
   const listeners = new Set<(user: FirebaseAuthUser | null) => void>();
+  const syncListeners = new Set<(syncing: boolean) => void>();
+
+  function updateSyncing(next: boolean): void {
+    if (isSyncing === next) {
+      return;
+    }
+    isSyncing = next;
+    for (const listener of syncListeners) {
+      listener(isSyncing);
+    }
+  }
 
   function updateCurrentUser(nextUser: FirebaseAuthUser | null): void {
     if (sameUser(currentUser, nextUser)) {
@@ -317,6 +330,7 @@ export function createFirebaseCloudController(
         local,
         remote: createFirestoreRemoteAdapter(getDb()),
       });
+      syncService.subscribeSyncState(updateSyncing);
     }
     return syncService;
   }
@@ -392,6 +406,14 @@ export function createFirebaseCloudController(
 
     isSyncInFlight(): boolean {
       return syncService?.isSyncInFlight() ?? false;
+    },
+
+    subscribeSyncState(listener: (syncing: boolean) => void): () => void {
+      syncListeners.add(listener);
+      listener(isSyncing);
+      return () => {
+        syncListeners.delete(listener);
+      };
     },
   };
 }

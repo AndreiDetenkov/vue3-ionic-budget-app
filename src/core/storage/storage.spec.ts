@@ -490,5 +490,24 @@ describe('BudgetStorage adapters', () => {
       expect(fakeIdb.stores.has('snapshots')).toBe(true);
       expect(fakeIdb.stores.has('sync_cursors')).toBe(true);
     });
+
+    it('creates a transaction with a valid UUID v4 when crypto.randomUUID is unavailable (HTTP live reload)', async () => {
+      const originalCrypto = globalThis.crypto;
+      vi.stubGlobal('crypto', {
+        getRandomValues: (arr: Uint8Array) => originalCrypto.getRandomValues(arr),
+      });
+
+      const storage = createLocalStorage({ storageKey: 'budget-http-uuid-fallback-test', categories: [food] });
+      await storage.createTransaction({ name: 'Dev Mode Coffee', value: 150, categoryId: food.id });
+
+      const loaded = await storage.getTransactionsByRange({
+        from: '2000-01-01T00:00:00.000Z',
+        to: '2100-01-01T00:00:00.000Z',
+      });
+
+      expect(loaded).toHaveLength(1);
+      expect(loaded[0].name).toBe('Dev Mode Coffee');
+      expect(loaded[0].id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    });
   });
 });

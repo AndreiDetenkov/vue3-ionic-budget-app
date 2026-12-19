@@ -10,7 +10,6 @@ import {
   IonIcon,
   IonLabel,
   IonPage,
-  IonProgressBar,
   IonRow,
   onIonViewWillEnter,
 } from '@ionic/vue';
@@ -69,7 +68,7 @@ const handleBackupRestored = async () => {
 
 <template>
   <ion-page>
-    <BaseHeader title="Transactions">
+    <BaseHeader title="Transactions" :loading="loading" show-sync-indicator>
       <template #buttons>
         <ion-buttons slot="end">
           <ion-button aria-label="Backup and sync" data-testid="open-backup-btn" @click="isBackupModalOpen = true">
@@ -77,7 +76,6 @@ const handleBackupRestored = async () => {
           </ion-button>
         </ion-buttons>
       </template>
-      <ion-progress-bar v-if="loading" type="indeterminate" color="secondary" />
     </BaseHeader>
 
     <ion-content fullscreen class="ion-padding" data-testid="transactions-content">

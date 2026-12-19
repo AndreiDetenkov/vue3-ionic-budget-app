@@ -14,6 +14,19 @@ import type {
 
 const DEFAULT_STORAGE_KEY = 'budget-app-local-snapshot-v1';
 
+// crypto.randomUUID is unavailable in non-secure HTTP contexts (e.g. Capacitor --livereload --external).
+function generateUuid(): string {
+  if (typeof globalThis.crypto?.randomUUID === 'function') {
+    return globalThis.crypto.randomUUID();
+  }
+  const bytes = new Uint8Array(16);
+  globalThis.crypto.getRandomValues(bytes);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
 function cloneCategory(category: Category): Category {
   return {
     id: category.id,
@@ -235,7 +248,7 @@ export function createLocalStorage(options: LocalStorageOptions = {}): LocalBudg
         findActiveCategoryOrThrow(snapshot, input.categoryId);
 
         const now = new Date().toISOString();
-        const id = crypto.randomUUID();
+        const id = generateUuid();
 
         snapshot.transactions.push({
           id,

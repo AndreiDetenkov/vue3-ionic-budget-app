@@ -37,6 +37,7 @@ export interface FirebaseSyncService {
   getCursors(): SyncCursorState;
   resetCursors(): void;
   isSyncInFlight(): boolean;
+  subscribeSyncState(listener: (syncing: boolean) => void): () => void;
 }
 
 type SyncBatch = {
@@ -308,6 +309,13 @@ export function createFirebaseSyncService(options: FirebaseSyncServiceOptions): 
   let activeSync: Promise<FirebaseSyncSummary> | null = null;
   let cachedCursors: SyncCursorState | null = null;
   let resetEpoch = 0;
+  const syncListeners = new Set<(syncing: boolean) => void>();
+
+  function notifySyncListeners(syncing: boolean): void {
+    for (const listener of syncListeners) {
+      listener(syncing);
+    }
+  }
 
   async function executeSync(): Promise<FirebaseSyncSummary> {
     const startEpoch = resetEpoch;
@@ -448,7 +456,9 @@ export function createFirebaseSyncService(options: FirebaseSyncServiceOptions): 
       if (!activeSync) {
         activeSync = executeSync().finally(() => {
           activeSync = null;
+          notifySyncListeners(false);
         });
+        notifySyncListeners(true);
       }
       return activeSync;
     },
@@ -467,6 +477,14 @@ export function createFirebaseSyncService(options: FirebaseSyncServiceOptions): 
 
     isSyncInFlight(): boolean {
       return activeSync !== null;
+    },
+
+    subscribeSyncState(listener: (syncing: boolean) => void): () => void {
+      syncListeners.add(listener);
+      listener(activeSync !== null);
+      return () => {
+        syncListeners.delete(listener);
+      };
     },
   };
 }
