@@ -108,11 +108,19 @@ describe('android e2e helpers', () => {
       const reports = computeExpectedReports(txs, janNow, categories);
 
       expect(reports.currentMonth.totalAmount).toBe('1 500');
+      expect(reports.currentMonth.subtitle).toBe('monthly spending');
+      expect(reports.currentMonth.periodLabel).toBe('January 2026');
       expect(reports.currentMonth.reports).toHaveLength(1);
       expect(reports.lastMonth.totalAmount).toBe('12 000');
+      expect(reports.lastMonth.subtitle).toBe('monthly spending');
+      expect(reports.lastMonth.periodLabel).toBe('December 2025');
       expect(reports.lastMonth.reports.map((r) => r.name)).toEqual(['Housing']);
       expect(reports.currentYear.totalAmount).toBe('1 500');
+      expect(reports.currentYear.subtitle).toBe('yearly spending');
+      expect(reports.currentYear.periodLabel).toBe('2026');
       expect(reports.lastYear.totalAmount).toBe('57 000');
+      expect(reports.lastYear.subtitle).toBe('yearly spending');
+      expect(reports.lastYear.periodLabel).toBe('2025');
       expect(reports.lastYear.reports).toHaveLength(2);
     });
 
@@ -123,9 +131,13 @@ describe('android e2e helpers', () => {
       const reports = computeExpectedReports(fixture.transactions, instant, E2E_DEFAULT_CATEGORIES, 360);
 
       expect(reports.currentMonth.totalAmount).toBe('3 500');
+      expect(reports.currentMonth.periodLabel).toBe('December 2026');
       expect(reports.lastMonth.totalAmount).toBe('12 000');
+      expect(reports.lastMonth.periodLabel).toBe('November 2026');
       expect(reports.currentYear.totalAmount).toBe('15 500');
+      expect(reports.currentYear.periodLabel).toBe('2026');
       expect(reports.lastYear.totalAmount).toBe('45 000');
+      expect(reports.lastYear.periodLabel).toBe('2025');
     });
   });
 

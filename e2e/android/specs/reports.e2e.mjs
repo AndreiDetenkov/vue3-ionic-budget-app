@@ -45,6 +45,43 @@ export async function run(ctx) {
       { timeoutMs: 10000, label: `Reports total for ${filter.label} === ${expectedPeriod.totalAmount}` },
     );
 
+    const totalCard = await cdp.eval(`(() => {
+      const page = document.querySelector('ion-tabs ion-router-outlet > .ion-page:not(.ion-page-hidden)');
+      const amountEl = page?.querySelector('[data-testid="reports-total-amount"]');
+      const card = amountEl?.closest('ion-card');
+      if (!card) return null;
+      const rect = card.getBoundingClientRect();
+      const style = window.getComputedStyle(card);
+      return {
+        visible: rect.width > 0 && rect.height > 0 && style.visibility !== 'hidden' && style.display !== 'none',
+        hasGradient: style.backgroundImage.includes('linear-gradient'),
+        subtitle: (card.querySelector('ion-card-subtitle')?.textContent ?? '').trim(),
+        amount: (amountEl.textContent ?? '').trim(),
+        currency: (card.querySelector('.currency')?.textContent ?? '').trim(),
+        periodLabel: (card.querySelector('ion-card-content ion-chip')?.textContent ?? '').trim(),
+      };
+    })()`);
+
+    assert.ok(totalCard, `TotalAmountCard not found on ReportsPage for ${filter.label}`);
+    assert.equal(totalCard.visible, true, `TotalAmountCard should be visible for ${filter.label}`);
+    assert.equal(totalCard.hasGradient, true, `TotalAmountCard should render gradient background for ${filter.label}`);
+    assert.equal(
+      totalCard.subtitle,
+      expectedPeriod.subtitle,
+      `Mismatch in TotalAmountCard subtitle for ${filter.label}`,
+    );
+    assert.equal(
+      totalCard.amount,
+      expectedPeriod.totalAmount,
+      `Mismatch in TotalAmountCard amount for ${filter.label}`,
+    );
+    assert.equal(totalCard.currency, 'KGS', `Mismatch in TotalAmountCard currency for ${filter.label}`);
+    assert.equal(
+      totalCard.periodLabel,
+      expectedPeriod.periodLabel,
+      `Mismatch in TotalAmountCard period chip for ${filter.label}`,
+    );
+
     const renderedGroups = await cdp.eval(`
       Array.from(document.querySelectorAll('ion-tabs ion-router-outlet > .ion-page:not(.ion-page-hidden) ion-accordion')).map((acc) => ({
         name: (acc.querySelector('ion-item[slot="header"] .title')?.textContent ?? '').trim(),

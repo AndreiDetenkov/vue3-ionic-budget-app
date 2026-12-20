@@ -153,6 +153,50 @@ export function resolveClockContext(now = new Date(), tzOffsetMinutes) {
   };
 }
 
+const MONTH_NAMES = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+export function formatPeriodMeta(period, clock) {
+  switch (period) {
+    case 'currentMonth':
+      return {
+        subtitle: 'monthly spending',
+        periodLabel: `${MONTH_NAMES[clock.month]} ${clock.year}`,
+      };
+    case 'lastMonth': {
+      const prev = new Date(Date.UTC(clock.year, clock.month - 1, 1));
+      return {
+        subtitle: 'monthly spending',
+        periodLabel: `${MONTH_NAMES[prev.getUTCMonth()]} ${prev.getUTCFullYear()}`,
+      };
+    }
+    case 'currentYear':
+      return {
+        subtitle: 'yearly spending',
+        periodLabel: String(clock.year),
+      };
+    case 'lastYear':
+      return {
+        subtitle: 'yearly spending',
+        periodLabel: String(clock.year - 1),
+      };
+    default:
+      throw new Error(`Unknown report period: ${period}`);
+  }
+}
+
 function getPeriodRange(period, clock) {
   const { year, month, toUtcMs } = clock;
 
@@ -226,7 +270,10 @@ export function computeExpectedReports(transactions, nowDate = new Date(), categ
       group.transactions.push(tx);
     }
 
+    const { subtitle, periodLabel } = formatPeriodMeta(period, clock);
     result[period] = {
+      subtitle,
+      periodLabel,
       totalNumeric,
       totalAmount: formatAmount(totalNumeric),
       reports: Array.from(groups.values()),
