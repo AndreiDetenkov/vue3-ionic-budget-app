@@ -108,11 +108,19 @@ describe('android e2e helpers', () => {
       const reports = computeExpectedReports(txs, janNow, categories);
 
       expect(reports.currentMonth.totalAmount).toBe('1 500');
+      expect(reports.currentMonth.subtitle).toBe('monthly spending');
+      expect(reports.currentMonth.periodLabel).toBe('January 2026');
       expect(reports.currentMonth.reports).toHaveLength(1);
       expect(reports.lastMonth.totalAmount).toBe('12 000');
+      expect(reports.lastMonth.subtitle).toBe('monthly spending');
+      expect(reports.lastMonth.periodLabel).toBe('December 2025');
       expect(reports.lastMonth.reports.map((r) => r.name)).toEqual(['Housing']);
       expect(reports.currentYear.totalAmount).toBe('1 500');
+      expect(reports.currentYear.subtitle).toBe('yearly spending');
+      expect(reports.currentYear.periodLabel).toBe('2026');
       expect(reports.lastYear.totalAmount).toBe('57 000');
+      expect(reports.lastYear.subtitle).toBe('yearly spending');
+      expect(reports.lastYear.periodLabel).toBe('2025');
       expect(reports.lastYear.reports).toHaveLength(2);
     });
 
@@ -123,9 +131,13 @@ describe('android e2e helpers', () => {
       const reports = computeExpectedReports(fixture.transactions, instant, E2E_DEFAULT_CATEGORIES, 360);
 
       expect(reports.currentMonth.totalAmount).toBe('3 500');
+      expect(reports.currentMonth.periodLabel).toBe('December 2026');
       expect(reports.lastMonth.totalAmount).toBe('12 000');
+      expect(reports.lastMonth.periodLabel).toBe('November 2026');
       expect(reports.currentYear.totalAmount).toBe('15 500');
+      expect(reports.currentYear.periodLabel).toBe('2026');
       expect(reports.lastYear.totalAmount).toBe('45 000');
+      expect(reports.lastYear.periodLabel).toBe('2025');
     });
   });
 
@@ -181,6 +193,22 @@ describe('android e2e helpers', () => {
 11-22 21:32:11.000 10679 10679 E Capacitor/Console: File:  - Line 330 - Msg: [object Object]
 `;
       expect(auditLogcat(unexpectedLog).jsErrors).toHaveLength(2);
+    });
+
+    it('ignores uiautomator UiAutomation Bad file descriptor teardown crash while still flagging app crashes', () => {
+      const uiAutomatorCrashLog = `
+12-20 11:49:24.723 14910 14922 E AndroidRuntime: FATAL EXCEPTION: UiAutomation
+12-20 11:49:24.723 14910 14922 E AndroidRuntime: PID: 14910
+12-20 11:49:24.723 14910 14922 E AndroidRuntime: java.lang.RuntimeException: Bad file descriptor
+12-20 11:49:24.723 14910 14922 E AndroidRuntime: 	at android.view.accessibility.AccessibilityInteractionClient.findAccessibilityNodeInfoByAccessibilityId(AccessibilityInteractionClient.java:671)
+`;
+      expect(auditLogcat(uiAutomatorCrashLog).fatalCrashes).toEqual([]);
+
+      const appCrashWithoutProcess = `
+12-20 11:49:25.000 14910 14922 E AndroidRuntime: FATAL EXCEPTION: main
+12-20 11:49:25.000 14910 14922 E AndroidRuntime: java.lang.NullPointerException: boom
+`;
+      expect(auditLogcat(appCrashWithoutProcess).fatalCrashes).toHaveLength(1);
     });
   });
 

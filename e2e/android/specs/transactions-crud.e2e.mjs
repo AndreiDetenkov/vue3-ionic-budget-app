@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { CATEGORY_ID_FOOD, buildSeedSnapshot } from '../lib/fixtures.mjs';
+import { formatPeriodMeta, resolveClockContext } from '../lib/helpers.mjs';
 
 export const name = 'Full Transaction CRUD, AllTransactionsModal, pull-to-refresh';
 
@@ -41,6 +42,33 @@ export async function run(ctx) {
 
   await cdp.waitForText('[data-testid="transaction-slide-item"] .title', 'E2E Persist');
   await cdp.waitForText('[data-testid="transactions-total-amount"]', '1 500');
+
+  const expectedMonthMeta = formatPeriodMeta(
+    'currentMonth',
+    resolveClockContext(deviceClock.date, deviceClock.tzOffsetMinutes),
+  );
+  const txTotalCard = await cdp.eval(`(() => {
+    const amountEl = document.querySelector('[data-testid="transactions-total-amount"]');
+    const card = amountEl?.closest('ion-card');
+    if (!card) return null;
+    const rect = card.getBoundingClientRect();
+    const style = window.getComputedStyle(card);
+    return {
+      visible: rect.width > 0 && rect.height > 0 && style.visibility !== 'hidden' && style.display !== 'none',
+      hasGradient: style.backgroundImage.includes('linear-gradient'),
+      subtitle: (card.querySelector('ion-card-subtitle')?.textContent ?? '').trim(),
+      amount: (amountEl.textContent ?? '').trim(),
+      currency: (card.querySelector('.currency')?.textContent ?? '').trim(),
+      periodLabel: (card.querySelector('ion-card-content ion-chip')?.textContent ?? '').trim(),
+    };
+  })()`);
+  assert.ok(txTotalCard, 'TotalAmountCard not found on TransactionsPage');
+  assert.equal(txTotalCard.visible, true, 'TotalAmountCard should be visible on TransactionsPage');
+  assert.equal(txTotalCard.hasGradient, true, 'TotalAmountCard should render gradient background on TransactionsPage');
+  assert.equal(txTotalCard.subtitle, expectedMonthMeta.subtitle);
+  assert.equal(txTotalCard.amount, '1 500');
+  assert.equal(txTotalCard.currency, 'KGS');
+  assert.equal(txTotalCard.periodLabel, expectedMonthMeta.periodLabel);
 
   // Validation on Add tab
   await cdp.click('[data-testid="tab-add"]');
