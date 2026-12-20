@@ -314,7 +314,16 @@ export function auditLogcat(logcatText, packageName = 'com.budget.app') {
       }
       const blockText = block.join('\n');
       const processMatch = /Process:\s*([^\s,]+)/.exec(blockText);
-      if (!processMatch || processMatch[1] === packageName || blockText.includes(packageName)) {
+      const isUiAutomatorTeardownCrash =
+        !processMatch &&
+        !blockText.includes(packageName) &&
+        /FATAL EXCEPTION:\s*UiAutomation\b/.test(blockText) &&
+        /Bad file descriptor/.test(blockText) &&
+        /android\.(?:view\.)?accessibility\./.test(blockText);
+      if (
+        !isUiAutomatorTeardownCrash &&
+        (!processMatch || processMatch[1] === packageName || blockText.includes(packageName))
+      ) {
         fatalCrashes.push(blockText);
       }
       i = j - 1;

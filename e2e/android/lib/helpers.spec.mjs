@@ -194,6 +194,22 @@ describe('android e2e helpers', () => {
 `;
       expect(auditLogcat(unexpectedLog).jsErrors).toHaveLength(2);
     });
+
+    it('ignores uiautomator UiAutomation Bad file descriptor teardown crash while still flagging app crashes', () => {
+      const uiAutomatorCrashLog = `
+12-20 11:49:24.723 14910 14922 E AndroidRuntime: FATAL EXCEPTION: UiAutomation
+12-20 11:49:24.723 14910 14922 E AndroidRuntime: PID: 14910
+12-20 11:49:24.723 14910 14922 E AndroidRuntime: java.lang.RuntimeException: Bad file descriptor
+12-20 11:49:24.723 14910 14922 E AndroidRuntime: 	at android.view.accessibility.AccessibilityInteractionClient.findAccessibilityNodeInfoByAccessibilityId(AccessibilityInteractionClient.java:671)
+`;
+      expect(auditLogcat(uiAutomatorCrashLog).fatalCrashes).toEqual([]);
+
+      const appCrashWithoutProcess = `
+12-20 11:49:25.000 14910 14922 E AndroidRuntime: FATAL EXCEPTION: main
+12-20 11:49:25.000 14910 14922 E AndroidRuntime: java.lang.NullPointerException: boom
+`;
+      expect(auditLogcat(appCrashWithoutProcess).fatalCrashes).toHaveLength(1);
+    });
   });
 
   describe('fixtures', () => {
