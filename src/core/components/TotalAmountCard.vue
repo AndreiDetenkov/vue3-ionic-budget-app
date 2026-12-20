@@ -28,21 +28,21 @@ defineProps<{
 
 <style scoped>
 ion-card {
-  background: #1b4332;
-  background: linear-gradient(90deg, rgba(27, 67, 50, 1) 0%, rgba(64, 145, 108, 1) 100%);
-  border-radius: 1.6rem;
-  padding: 0.5rem 1rem 0.5rem 1.4rem;
-  margin-bottom: 1rem;
+  background: var(--ds-bg-brand-gradient);
+  border-radius: var(--ds-radius-lg);
+  box-shadow: var(--ds-shadow-hero);
+  padding: var(--ds-space-2) var(--ds-space-4) var(--ds-space-2) var(--ds-space-5);
+  margin-bottom: var(--ds-space-4);
   display: flex;
   flex-direction: column;
 }
 
 ion-card-subtitle {
-  font-size: 0.8rem;
-  color: var(--ion-color-amount);
-  opacity: 0.6;
+  font-size: var(--ds-type-overline-size);
+  font-weight: var(--ds-type-overline-weight);
+  letter-spacing: var(--ds-type-overline-tracking);
+  color: var(--ds-text-on-brand-muted);
   text-transform: uppercase;
-  letter-spacing: 2px;
 }
 
 ion-card-title {
@@ -51,40 +51,39 @@ ion-card-title {
   align-items: baseline;
   width: 100%;
   white-space: nowrap;
-  line-height: 1.15;
+  line-height: var(--ds-type-display-line);
 }
 
 ion-card-title .amount {
-  font-size: clamp(1.5rem, 11vw, 3.4rem);
-  font-weight: bold;
-  color: var(--ion-color-amount);
-  font-variant-numeric: tabular-nums;
+  font-size: clamp(var(--ds-type-title-size), 11vw, var(--ds-type-display-size));
+  font-weight: var(--ds-type-display-weight);
+  color: var(--ds-text-on-brand);
+  font-variant-numeric: var(--ds-font-numeric);
 }
 
 ion-card-title .currency {
-  font-size: clamp(0.875rem, 4.8vw, 1.5rem);
-  color: var(--ion-color-amount);
-  opacity: 0.8;
+  font-size: clamp(var(--ds-type-label-size), 4.8vw, var(--ds-type-title-size));
+  font-weight: var(--ds-type-caption-weight);
+  color: var(--ds-text-on-brand-muted);
   flex-shrink: 0;
 }
 
 @supports (font-size: 1cqi) {
   ion-card-title .amount {
-    font-size: clamp(1.5rem, 15cqi, 3.4rem);
+    font-size: clamp(var(--ds-type-title-size), 15cqi, var(--ds-type-display-size));
   }
 
   ion-card-title .currency {
-    font-size: clamp(0.875rem, 6.5cqi, 1.5rem);
+    font-size: clamp(var(--ds-type-label-size), 6.5cqi, var(--ds-type-title-size));
   }
 }
 
 ion-chip {
-  font-size: 1rem;
-  --color: var(--ion-color-amount);
-  background: #3f7a63;
-  opacity: 0.8;
+  font-size: var(--ds-type-body-size);
+  --color: var(--ds-text-on-brand);
+  --background: var(--ds-bg-on-brand);
   pointer-events: none;
-  padding: 0.4rem 1.2rem;
-  letter-spacing: 1px;
+  padding: var(--ds-space-2) var(--ds-space-5);
+  letter-spacing: var(--ds-type-overline-tracking);
 }
 </style>
