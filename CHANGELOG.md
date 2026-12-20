@@ -1,6 +1,41 @@
 # Changelog
 
 
+## v1.4.0
+
+[compare changes](https://github.com/AndreiDetenkov/vue3-ionic-budget-app/compare/v1.3.1...v1.4.0)
+
+### 🚀 Enhancements
+
+- **sync:** Show Firebase sync progress bar under main page headers ([27ad605](https://github.com/AndreiDetenkov/vue3-ionic-budget-app/commit/27ad605))
+- **reports:** Reuse shared TotalAmountCard on ReportsPage ([f152d99](https://github.com/AndreiDetenkov/vue3-ionic-budget-app/commit/f152d99))
+
+### 🩹 Fixes
+
+- **storage:** Add crypto.getRandomValues UUID v4 fallback for HTTP live reload ([fe0ed5f](https://github.com/AndreiDetenkov/vue3-ionic-budget-app/commit/fe0ed5f))
+- **e2e:** Ignore uiautomator UiAutomation teardown crash in logcat audit ([325f1cc](https://github.com/AndreiDetenkov/vue3-ionic-budget-app/commit/325f1cc))
+
+### 💅 Refactors
+
+- **sync:** Extract useCloudSyncIndicator composable and destructure BaseHeader props ([8adc1a3](https://github.com/AndreiDetenkov/vue3-ionic-budget-app/commit/8adc1a3))
+
+### 📖 Documentation
+
+- **sdlc:** Require Android-only UI verification without desktop browser ([06b8030](https://github.com/AndreiDetenkov/vue3-ionic-budget-app/commit/06b8030))
+
+### 🏡 Chore
+
+- **skills:** Remove unused supabase entries from skills-lock.json ([2d1e484](https://github.com/AndreiDetenkov/vue3-ionic-budget-app/commit/2d1e484))
+- **native:** Bump Android versionCode to 5 and versionName/MARKETING_VERSION to 1.4.0 ([42c2c9f](https://github.com/AndreiDetenkov/vue3-ionic-budget-app/commit/42c2c9f))
+
+### ✅ Tests
+
+- **e2e:** Verify TotalAmountCard rendering, text, and amounts on Android ([bf42e50](https://github.com/AndreiDetenkov/vue3-ionic-budget-app/commit/bf42e50))
+
+### ❤️ Contributors
+
+- Andrei.detenkov <a.detenkov@gmail.com>
+
 ## v1.3.1
 
 [compare changes](https://github.com/AndreiDetenkov/vue3-ionic-budget-app/compare/v1.2.0...v1.3.1)
