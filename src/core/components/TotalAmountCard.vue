@@ -1,26 +1,26 @@
 <script setup lang="ts">
-import { computed } from 'vue';
-import { IonCardSubtitle, IonCard, IonCardHeader, IonCardTitle, IonCardContent, IonChip } from '@ionic/vue';
-import { useTransactionStore } from '@/modules/transactions';
-import { formatAmount, formatDate } from '@/core/utils';
+import { IonCard, IonCardContent, IonCardHeader, IonCardSubtitle, IonCardTitle, IonChip } from '@ionic/vue';
 
-const store = useTransactionStore();
-
-const formattedTotal = computed<string>(() => formatAmount(store.total));
+defineProps<{
+  amount: string;
+  subtitle: string;
+  periodLabel: string;
+  amountTestId?: string;
+}>();
 </script>
 
 <template>
   <ion-card class="ion-no-margin">
     <ion-card-header>
-      <ion-card-subtitle>monthly spending</ion-card-subtitle>
+      <ion-card-subtitle>{{ subtitle }}</ion-card-subtitle>
       <ion-card-title>
-        <span class="amount" data-testid="transactions-total-amount"> {{ formattedTotal }}</span>
+        <span class="amount" :data-testid="amountTestId">{{ amount }}</span>
         <span class="currency">&nbsp;KGS</span>
       </ion-card-title>
     </ion-card-header>
     <ion-card-content>
       <ion-chip>
-        {{ formatDate(undefined, 'MMMM YYYY') }}
+        {{ periodLabel }}
       </ion-chip>
     </ion-card-content>
   </ion-card>

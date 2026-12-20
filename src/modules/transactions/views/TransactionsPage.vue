@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { shallowRef } from 'vue';
+import { computed, shallowRef } from 'vue';
 import { storeToRefs } from 'pinia';
 import {
   IonButton,
@@ -17,11 +17,12 @@ import { cloudUploadOutline } from 'ionicons/icons';
 import { useCategoryStore } from '@/modules/categories';
 import { useReportStore } from '@/modules/reports';
 import { useTransactionStore } from '@/modules/transactions';
+import { formatAmount, formatDate } from '@/core/utils';
 import { useFirebaseCloud } from '@/core/storage';
 import BackupModal from '@/core/components/BackupModal.vue';
 import BaseRefresher from '@/core/components/BaseRefresher.vue';
 import BaseHeader from '@/core/components/BaseHeader.vue';
-import TotalAmount from '@/modules/transactions/components/TotalAmount.vue';
+import TotalAmountCard from '@/core/components/TotalAmountCard.vue';
 import TransactionList from '@/modules/transactions/components/TransactionList.vue';
 
 const categoryStore = useCategoryStore();
@@ -30,6 +31,8 @@ const transactionStore = useTransactionStore();
 const { loading, transactions } = storeToRefs(transactionStore);
 const { getTransactionsByRange } = transactionStore;
 const isBackupModalOpen = shallowRef(false);
+const formattedTotal = computed<string>(() => formatAmount(transactionStore.total));
+const currentMonthLabel = computed<string>(() => formatDate(undefined, 'MMMM YYYY'));
 
 onIonViewWillEnter(() => {
   if (!transactions.value.length) getTransactionsByRange('month');
@@ -82,7 +85,12 @@ const handleBackupRestored = async () => {
       <BaseRefresher :on-refresh="refreshContent" />
 
       <template v-if="transactions.length">
-        <TotalAmount />
+        <TotalAmountCard
+          :amount="formattedTotal"
+          subtitle="monthly spending"
+          :period-label="currentMonthLabel"
+          amount-test-id="transactions-total-amount"
+        />
         <TransactionList />
       </template>
       <ion-grid v-else class="ion-padding-top">

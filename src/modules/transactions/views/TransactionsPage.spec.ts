@@ -12,7 +12,7 @@ import { formatDate } from '@/core/utils/dates';
 import AllTransactionsModal from '@/modules/transactions/components/AllTransactionsModal.vue';
 import BackupModal from '@/core/components/BackupModal.vue';
 import BaseRefresher from '@/core/components/BaseRefresher.vue';
-import TotalAmount from '@/modules/transactions/components/TotalAmount.vue';
+import TotalAmountCard from '@/core/components/TotalAmountCard.vue';
 import TransactionList from '@/modules/transactions/components/TransactionList.vue';
 import { useCategoryStore } from '@/modules/categories';
 import { useReportStore } from '@/modules/reports';
@@ -98,11 +98,11 @@ describe('TransactionsPage.vue', () => {
     await flushPromises();
 
     expect(wrapper.text()).toContain('Oops!...No Transactions at this moment');
-    expect(wrapper.findComponent(TotalAmount).exists()).toBe(false);
+    expect(wrapper.findComponent(TotalAmountCard).exists()).toBe(false);
     expect(wrapper.findComponent(TransactionList).exists()).toBe(false);
   });
 
-  it('loads Transactions on onIonViewWillEnter, renders TotalAmount and TransactionList, and opens AllTransactionsModal directly from TransactionList', async () => {
+  it('loads Transactions on onIonViewWillEnter, renders TotalAmountCard and TransactionList, and opens AllTransactionsModal directly from TransactionList', async () => {
     setStorage(
       createInMemoryStorage({
         categories: [foodCategory],
@@ -148,9 +148,9 @@ describe('TransactionsPage.vue', () => {
 
     expect(wrapper.text()).not.toContain('Oops!...No Transactions at this moment');
 
-    const totalAmount = wrapper.findComponent(TotalAmount);
+    const totalAmount = wrapper.findComponent(TotalAmountCard);
     expect(totalAmount.exists()).toBe(true);
-    expect(totalAmount.find('.amount').text()).toBe('2 000');
+    expect(totalAmount.find('[data-testid="transactions-total-amount"]').text()).toBe('2 000');
     expect(totalAmount.text()).toContain('October 2026');
 
     const transactionList = wrapper.findComponent(TransactionList);
