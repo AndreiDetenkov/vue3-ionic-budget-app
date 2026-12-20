@@ -45,16 +45,37 @@ ion-card-subtitle {
   letter-spacing: 2px;
 }
 
+ion-card-title {
+  container-type: inline-size;
+  display: flex;
+  align-items: baseline;
+  width: 100%;
+  white-space: nowrap;
+  line-height: 1.15;
+}
+
 ion-card-title .amount {
-  font-size: 3.4rem;
+  font-size: clamp(1.375rem, 8.5vw, 3.4rem);
   font-weight: bold;
   color: var(--ion-color-amount);
+  font-variant-numeric: tabular-nums;
 }
 
 ion-card-title .currency {
-  font-size: 1.5rem;
+  font-size: clamp(0.75rem, 3.8vw, 1.5rem);
   color: var(--ion-color-amount);
   opacity: 0.8;
+  flex-shrink: 0;
+}
+
+@supports (font-size: 1cqi) {
+  ion-card-title .amount {
+    font-size: clamp(1.375rem, 11.5cqi, 3.4rem);
+  }
+
+  ion-card-title .currency {
+    font-size: clamp(0.75rem, 5cqi, 1.5rem);
+  }
 }
 
 ion-chip {

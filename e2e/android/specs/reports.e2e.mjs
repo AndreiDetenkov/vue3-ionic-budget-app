@@ -49,22 +49,39 @@ export async function run(ctx) {
       const page = document.querySelector('ion-tabs ion-router-outlet > .ion-page:not(.ion-page-hidden)');
       const amountEl = page?.querySelector('[data-testid="reports-total-amount"]');
       const card = amountEl?.closest('ion-card');
-      if (!card) return null;
+      const title = card?.querySelector('ion-card-title');
+      const currencyEl = card?.querySelector('.currency');
+      if (!card || !title || !currencyEl) return null;
       const rect = card.getBoundingClientRect();
+      const titleRect = title.getBoundingClientRect();
+      const amountRect = amountEl.getBoundingClientRect();
+      const currencyRect = currencyEl.getBoundingClientRect();
       const style = window.getComputedStyle(card);
       return {
         visible: rect.width > 0 && rect.height > 0 && style.visibility !== 'hidden' && style.display !== 'none',
         hasGradient: style.backgroundImage.includes('linear-gradient'),
         subtitle: (card.querySelector('ion-card-subtitle')?.textContent ?? '').trim(),
         amount: (amountEl.textContent ?? '').trim(),
-        currency: (card.querySelector('.currency')?.textContent ?? '').trim(),
+        currency: (currencyEl.textContent ?? '').trim(),
         periodLabel: (card.querySelector('ion-card-content ion-chip')?.textContent ?? '').trim(),
+        singleLine: amountRect.right <= currencyRect.left + 2 && Math.abs(amountRect.bottom - currencyRect.bottom) < 12,
+        fitsInTitle: currencyRect.right <= titleRect.right + 1,
       };
     })()`);
 
     assert.ok(totalCard, `TotalAmountCard not found on ReportsPage for ${filter.label}`);
     assert.equal(totalCard.visible, true, `TotalAmountCard should be visible for ${filter.label}`);
     assert.equal(totalCard.hasGradient, true, `TotalAmountCard should render gradient background for ${filter.label}`);
+    assert.equal(
+      totalCard.singleLine,
+      true,
+      `TotalAmountCard amount and currency should stay on one line for ${filter.label}`,
+    );
+    assert.equal(
+      totalCard.fitsInTitle,
+      true,
+      `TotalAmountCard amount and currency should fit within title width for ${filter.label}`,
+    );
     assert.equal(
       totalCard.subtitle,
       expectedPeriod.subtitle,
