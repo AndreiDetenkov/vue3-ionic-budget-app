@@ -51,7 +51,7 @@ const label = computed(() => {
 .ui-date-divider--sticky {
   position: sticky;
   top: 0;
-  z-index: 1;
+  z-index: 10;
   background: var(--ds-bg-app);
 }
 

@@ -20,6 +20,13 @@ import { useTransactionStore } from '@/modules/transactions';
 import TransactionsPage from './TransactionsPage.vue';
 
 let ionViewWillEnterCallback: (() => void) | undefined;
+const routerPushMock = vi.fn();
+
+vi.mock('vue-router', () => ({
+  useRouter: () => ({
+    push: routerPushMock,
+  }),
+}));
 
 vi.mock('@ionic/vue', async () => {
   const actual = await vi.importActual<typeof import('@ionic/vue')>('@ionic/vue');
@@ -64,6 +71,7 @@ describe('TransactionsPage.vue', () => {
     vi.setSystemTime(new Date('2026-10-15T12:00:00.000Z'));
     setActivePinia(createPinia());
     ionViewWillEnterCallback = undefined;
+    routerPushMock.mockReset();
     setFirebaseCloud(createStubCloudController());
   });
 
@@ -97,9 +105,14 @@ describe('TransactionsPage.vue', () => {
     ionViewWillEnterCallback?.();
     await flushPromises();
 
-    expect(wrapper.text()).toContain('Oops!...No Transactions at this moment');
+    const emptyState = wrapper.find('[data-testid="transactions-empty"]');
+    expect(emptyState.exists()).toBe(true);
+    expect(emptyState.text()).toContain('No expenses yet');
     expect(wrapper.findComponent(TotalAmountCard).exists()).toBe(false);
     expect(wrapper.findComponent(TransactionList).exists()).toBe(false);
+
+    await emptyState.find('ion-button').trigger('click');
+    expect(routerPushMock).toHaveBeenCalledWith('/tabs/add');
   });
 
   it('loads Transactions on onIonViewWillEnter, renders TotalAmountCard and TransactionList, and opens AllTransactionsModal directly from TransactionList', async () => {
@@ -146,7 +159,7 @@ describe('TransactionsPage.vue', () => {
     ionViewWillEnterCallback?.();
     await flushPromises();
 
-    expect(wrapper.text()).not.toContain('Oops!...No Transactions at this moment');
+    expect(wrapper.find('[data-testid="transactions-empty"]').exists()).toBe(false);
 
     const totalAmount = wrapper.findComponent(TotalAmountCard);
     expect(totalAmount.exists()).toBe(true);
@@ -159,26 +172,28 @@ describe('TransactionsPage.vue', () => {
     expect(transactionList.text()).toContain('Coffee');
     expect(transactionList.text()).toContain('Yesterday');
     expect(transactionList.text()).toContain('Groceries');
+    expect(transactionList.text()).not.toContain('KGS');
 
     // AllTransactionsModal is owned by TransactionList, not passed props from TransactionsPage
     const modal = transactionList.findComponent(AllTransactionsModal);
     expect(modal.exists()).toBe(true);
     expect(modal.props('modelValue')).toBe(false);
 
-    // Click "View All" chip inside TransactionList
-    const viewAllChip = transactionList.find('ion-list-header ion-chip');
-    await viewAllChip.trigger('click');
+    // Click "View All" button inside TransactionList
+    const viewAllBtn = transactionList.find('[data-testid="view-all-transactions-btn"]');
+    await viewAllBtn.trigger('click');
     await flushPromises();
 
     expect(modal.props('modelValue')).toBe(true);
-    expect(modal.text()).toContain('15.10.2026 Thursday');
-    expect(modal.text()).toContain('14.10.2026 Wednesday');
-    expect(modal.text()).toContain('05.10.2026 Monday');
+    expect(modal.text()).toContain('Today');
+    expect(modal.text()).toContain('Yesterday');
+    expect(modal.text()).toContain('Mon, 5 Oct');
     expect(modal.text()).toContain('Bakery');
+    expect(modal.text()).not.toContain('KGS');
 
-    // Close modal via Close chip inside AllTransactionsModal
-    const closeChip = modal.find('ion-buttons ion-chip');
-    await closeChip.trigger('click');
+    // Close modal via Close button inside AllTransactionsModal
+    const closeBtn = modal.find('[data-testid="close-all-transactions-btn"]');
+    await closeBtn.trigger('click');
     await flushPromises();
 
     expect(modal.props('modelValue')).toBe(false);

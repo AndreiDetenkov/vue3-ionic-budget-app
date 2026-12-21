@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { storeToRefs } from 'pinia';
-import { IonTitle, IonList, IonListHeader, IonChip } from '@ionic/vue';
+import { IonButton, IonList, IonListHeader, IonTitle } from '@ionic/vue';
+import UiDateDivider from '@/core/components/ui/UiDateDivider.vue';
 import { useTransactionStore } from '@/modules/transactions';
 import AllTransactionsModal from '@/modules/transactions/components/AllTransactionsModal.vue';
 import SlideListItem from '@/modules/transactions/components/SlideTransaction/SlideListItem.vue';
@@ -10,19 +11,29 @@ const store = useTransactionStore();
 const { recentTransactions } = storeToRefs(store);
 
 const isModalOpen = ref(false);
+
+const todayTotal = computed(() => recentTransactions.value.today.reduce((sum, tx) => sum + tx.value, 0));
+const yesterdayTotal = computed(() => recentTransactions.value.yesterday.reduce((sum, tx) => sum + tx.value, 0));
 </script>
 
 <template>
   <ion-list lines="none">
     <ion-list-header>
       <ion-title>Recent Expenses</ion-title>
-      <ion-chip outline data-testid="view-all-transactions-btn" @click="isModalOpen = true"> View All </ion-chip>
+      <ion-button
+        fill="outline"
+        shape="round"
+        size="small"
+        class="view-all-btn"
+        data-testid="view-all-transactions-btn"
+        @click="isModalOpen = true"
+      >
+        View All
+      </ion-button>
     </ion-list-header>
 
     <template v-if="recentTransactions.today.length">
-      <div class="date-header-container">
-        <span class="date-header-text">Today</span>
-      </div>
+      <UiDateDivider :date="recentTransactions.today[0].createdAt" :total="todayTotal" class="date-divider" />
       <slide-list-item
         v-for="transaction in recentTransactions.today"
         :key="transaction.id"
@@ -31,9 +42,7 @@ const isModalOpen = ref(false);
     </template>
 
     <template v-if="recentTransactions.yesterday.length">
-      <div class="date-header-container">
-        <span class="date-header-text">Yesterday</span>
-      </div>
+      <UiDateDivider :date="recentTransactions.yesterday[0].createdAt" :total="yesterdayTotal" class="date-divider" />
       <slide-list-item
         v-for="transaction in recentTransactions.yesterday"
         :key="transaction.id"
@@ -47,47 +56,39 @@ const isModalOpen = ref(false);
 
 <style scoped>
 ion-list {
-  background: var(--ion-color-bg-light-grey);
+  background: var(--ds-bg-app);
 }
 
 ion-list-header {
-  margin-bottom: 1rem;
+  align-items: center;
+  margin-bottom: var(--ds-space-2);
   padding-left: 0;
 }
 
 ion-title {
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: var(--ion-color-primary);
+  font-size: var(--ds-type-title-size);
+  line-height: var(--ds-type-title-line);
+  font-weight: var(--ds-type-title-weight);
+  color: var(--ds-text-heading);
   padding-left: 0;
 }
 
-ion-chip {
-  font-size: 1rem;
-  color: var(--ion-color-primary);
-  font-weight: 500;
+.view-all-btn {
+  --border-color: var(--ds-border-strong);
+  --border-width: var(--ds-border-width);
+  --border-radius: var(--ds-radius-pill);
+  --color: var(--ds-text-brand);
+  --padding-start: var(--ds-space-3);
+  --padding-end: var(--ds-space-3);
+  font-size: var(--ds-type-label-size);
+  font-weight: var(--ds-type-body-lg-weight);
+  text-transform: none;
+  letter-spacing: 0;
+  margin: 0;
 }
 
-.date-header-container {
-  display: flex;
-  align-items: center;
-  text-align: center;
-  margin: 1.5rem 0 1rem 0;
-}
-
-.date-header-text {
-  color: var(--ion-color-medium);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.1rem;
-  text-transform: uppercase;
-  padding: 0 1rem;
-}
-
-.date-header-container::before,
-.date-header-container::after {
-  content: '';
-  flex: 1;
-  border-bottom: 1px solid var(--ion-color-light-shade);
+.date-divider {
+  margin-top: var(--ds-space-3);
+  margin-bottom: var(--ds-space-1);
 }
 </style>
