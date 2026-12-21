@@ -19,7 +19,7 @@ import { list, barChartSharp, addCircleOutline } from 'ionicons/icons';
           <ion-label>Add</ion-label>
         </ion-tab-button>
 
-        <ion-tab-button tab="categories" href="/tabs/reports" data-testid="tab-reports">
+        <ion-tab-button tab="reports" href="/tabs/reports" data-testid="tab-reports">
           <ion-icon aria-hidden="true" :icon="barChartSharp" />
           <ion-label>Reports</ion-label>
         </ion-tab-button>
@@ -30,23 +30,23 @@ import { list, barChartSharp, addCircleOutline } from 'ionicons/icons';
 
 <style scoped>
 ion-tab-bar {
-  padding: 0.5rem var(--ion-safe-area-right, 0px) calc(var(--ion-safe-area-bottom, 0px) + 0.5rem)
+  padding: var(--ds-space-2) var(--ion-safe-area-right, 0px) calc(var(--ion-safe-area-bottom, 0px) + var(--ds-space-2))
     var(--ion-safe-area-left, 0px);
 }
 
 ion-tab-button {
-  border-radius: 1rem;
-  margin: 0 1rem;
-  --color-selected: var(--ion-color-primary);
+  border-radius: var(--ds-radius-md);
+  margin: 0 var(--ds-space-2);
+  --color-selected: var(--ds-text-brand);
 }
 
 ion-tab-button.tab-selected {
-  --background: var(--ion-color-bg-light-green);
+  --background: var(--ds-bg-selected);
 }
 
 ion-tab-button ion-label {
-  text-transform: uppercase;
-  font-size: 0.6rem;
-  font-weight: 700;
+  font-size: var(--ds-type-caption-size);
+  line-height: var(--ds-type-caption-line);
+  font-weight: var(--ds-type-caption-weight);
 }
 </style>

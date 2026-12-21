@@ -40,15 +40,15 @@ ion-header {
 }
 
 ion-toolbar {
-  --background: var(--ion-color-bg-light-grey);
-  --color: var(--ion-color-primary-tint);
+  --background: var(--ds-bg-app);
+  --color: var(--ds-text-heading);
   letter-spacing: 0;
 }
 
 ion-title {
-  font-family: Roboto, sans-serif;
-  font-size: 1.6rem;
-  font-weight: bold;
+  font-size: var(--ds-type-title-lg-size);
+  line-height: var(--ds-type-title-lg-line);
+  font-weight: var(--ds-type-title-lg-weight);
 }
 
 .header-progress-bar {
