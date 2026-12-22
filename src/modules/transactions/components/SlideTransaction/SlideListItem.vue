@@ -71,7 +71,11 @@ async function openUpdateTransactionModal() {
 <template>
   <ion-item-sliding ref="item-sliding" data-testid="transaction-slide-item">
     <ion-item-options side="start">
-      <ion-item-option data-testid="transaction-edit-option" @click.stop="openUpdateTransactionModal">
+      <ion-item-option
+        class="option-edit"
+        data-testid="transaction-edit-option"
+        @click.stop="openUpdateTransactionModal"
+      >
         <ion-icon slot="start" :icon="pencil"></ion-icon>
         <ion-label>Edit</ion-label>
       </ion-item-option>
@@ -80,7 +84,7 @@ async function openUpdateTransactionModal() {
     <transaction-list-item :transaction="transaction" />
 
     <ion-item-options side="end">
-      <ion-item-option data-testid="transaction-remove-option" @click.stop="alertHandler" color="danger">
+      <ion-item-option class="option-remove" data-testid="transaction-remove-option" @click.stop="alertHandler">
         <ion-icon slot="start" :icon="trash"></ion-icon>
         <ion-label>Remove</ion-label>
       </ion-item-option>
@@ -90,12 +94,27 @@ async function openUpdateTransactionModal() {
 
 <style scoped>
 ion-item-sliding {
-  margin-bottom: 0.5rem;
-  border: 1px solid var(--ion-color-light-shade);
-  border-radius: 1rem;
+  margin-bottom: var(--ds-row-gap);
+  border: var(--ds-border-width) solid var(--ds-border-default);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-bg-surface);
+  overflow: hidden;
 }
 
 ion-item-option {
-  border-radius: 1rem;
+  border-radius: var(--ds-radius-md);
+  font-size: var(--ds-type-label-size);
+  font-weight: var(--ds-type-body-lg-weight);
+  text-transform: none;
+}
+
+.option-edit {
+  --background: var(--ds-bg-selected);
+  --color: var(--ds-text-brand);
+}
+
+.option-remove {
+  --background: var(--ds-bg-danger-subtle);
+  --color: var(--ds-text-danger);
 }
 </style>

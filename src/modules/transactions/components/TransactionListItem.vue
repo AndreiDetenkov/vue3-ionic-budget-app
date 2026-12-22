@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { IonGrid, IonRow, IonCol, IonThumbnail, IonItem } from '@ionic/vue';
+import { IonItem } from '@ionic/vue';
+import UiCategoryAvatar from '@/core/components/ui/UiCategoryAvatar.vue';
+import UiMoney from '@/core/components/ui/UiMoney.vue';
 import { Transaction } from '@/modules/transactions/types';
-import { formatAmount, getCategoryIconUrl } from '@/core/utils';
 
 defineProps<{
   transaction: Transaction;
@@ -9,68 +10,57 @@ defineProps<{
 </script>
 
 <template>
-  <ion-item>
-    <ion-grid>
-      <ion-row class="ion-align-items-center">
-        <ion-col size="auto" class="ion-no-padding">
-          <ion-thumbnail>
-            <div
-              class="category-icon"
-              :style="{ maskImage: `url(${getCategoryIconUrl(transaction.category.icon)})` }"
-            />
-          </ion-thumbnail>
-        </ion-col>
+  <ion-item lines="none">
+    <div class="transaction-row">
+      <UiCategoryAvatar :icon="transaction.category.icon ?? ''" />
 
-        <ion-col class="ion-padding-start">
-          <div class="title">{{ transaction.name }}</div>
-          <div class="category">{{ transaction.category.title }}</div>
-        </ion-col>
+      <div class="transaction-info">
+        <div class="title">{{ transaction.name }}</div>
+        <div class="category">{{ transaction.category.title }}</div>
+      </div>
 
-        <ion-col size="auto">
-          <div class="amount">{{ formatAmount(transaction.value) }}</div>
-          <div class="currency">KGS</div>
-        </ion-col>
-      </ion-row>
-    </ion-grid>
+      <UiMoney :value="transaction.value" :currency="false" />
+    </div>
   </ion-item>
 </template>
 
 <style scoped>
-ion-thumbnail {
-  --size: 48px;
-  --border-radius: 0.7rem;
-  padding: 0.7rem;
-  background: var(--ion-color-bg-green-pastel);
+ion-item {
+  --background: var(--ds-bg-surface);
+  --background-activated: var(--ds-bg-subtle);
+  --padding-start: var(--ds-space-3);
+  --inner-padding-end: var(--ds-space-3);
+  --padding-top: var(--ds-space-2);
+  --padding-bottom: var(--ds-space-2);
 }
 
-.category-icon {
+.transaction-row {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-3);
   width: 100%;
-  height: 100%;
-  background-color: var(--ion-color-primary-tint);
-  mask-size: contain;
-  mask-repeat: no-repeat;
-  mask-position: center;
+  padding: var(--ds-space-1) 0;
+}
+
+.transaction-info {
+  flex: 1;
+  min-width: 0;
 }
 
 .title {
-  font-size: 1.1rem;
-  font-weight: 600;
+  color: var(--ds-text-primary);
+  font-size: var(--ds-type-body-lg-size);
+  line-height: var(--ds-type-body-lg-line);
+  font-weight: var(--ds-type-body-lg-weight);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .category {
-  color: var(--ion-color-medium);
-  font-size: 0.8rem;
-}
-
-.amount {
-  font-size: 1.2rem;
-  font-weight: 600;
-  text-align: right;
-}
-
-.currency {
-  color: var(--ion-color-medium);
-  font-size: 0.65rem;
-  text-align: right;
+  color: var(--ds-text-secondary);
+  font-size: var(--ds-type-label-size);
+  line-height: var(--ds-type-label-line);
+  font-weight: var(--ds-type-label-weight);
 }
 </style>

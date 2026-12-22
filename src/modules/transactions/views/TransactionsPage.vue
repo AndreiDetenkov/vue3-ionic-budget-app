@@ -1,19 +1,9 @@
 <script setup lang="ts">
 import { computed, shallowRef } from 'vue';
+import { useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';
-import {
-  IonButton,
-  IonButtons,
-  IonCol,
-  IonContent,
-  IonGrid,
-  IonIcon,
-  IonLabel,
-  IonPage,
-  IonRow,
-  onIonViewWillEnter,
-} from '@ionic/vue';
-import { cloudUploadOutline } from 'ionicons/icons';
+import { IonButton, IonButtons, IonContent, IonIcon, IonPage, onIonViewWillEnter } from '@ionic/vue';
+import { cloudUploadOutline, walletOutline } from 'ionicons/icons';
 import { useCategoryStore } from '@/modules/categories';
 import { useReportStore } from '@/modules/reports';
 import { useTransactionStore } from '@/modules/transactions';
@@ -23,8 +13,10 @@ import BackupModal from '@/core/components/BackupModal.vue';
 import BaseRefresher from '@/core/components/BaseRefresher.vue';
 import BaseHeader from '@/core/components/BaseHeader.vue';
 import TotalAmountCard from '@/core/components/TotalAmountCard.vue';
+import UiEmptyState from '@/core/components/ui/UiEmptyState.vue';
 import TransactionList from '@/modules/transactions/components/TransactionList.vue';
 
+const router = useRouter();
 const categoryStore = useCategoryStore();
 const reportStore = useReportStore();
 const transactionStore = useTransactionStore();
@@ -93,13 +85,15 @@ const handleBackupRestored = async () => {
         />
         <TransactionList />
       </template>
-      <ion-grid v-else class="ion-padding-top">
-        <ion-row>
-          <ion-col class="ion-text-center">
-            <ion-label data-testid="transactions-empty"> Oops!...No Transactions at this moment </ion-label>
-          </ion-col>
-        </ion-row>
-      </ion-grid>
+      <UiEmptyState
+        v-else
+        data-testid="transactions-empty"
+        :icon="walletOutline"
+        title="No expenses yet"
+        description="Add your first expense to start tracking your budget."
+        action-label="Add expense"
+        @action="router.push('/tabs/add')"
+      />
     </ion-content>
 
     <BackupModal v-model="isBackupModalOpen" :on-restored="handleBackupRestored" />
@@ -108,6 +102,6 @@ const handleBackupRestored = async () => {
 
 <style scoped>
 ion-content {
-  --background: var(--ion-color-bg-light-grey);
+  --background: var(--ds-bg-app);
 }
 </style>

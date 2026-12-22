@@ -6,6 +6,7 @@ import { createInMemoryStorage, setStorage, type Category, type Transaction } fr
 import { useTransactionStore } from '@/modules/transactions';
 import { useReportStore } from '@/modules/reports';
 import AllTransactionsModal from './AllTransactionsModal.vue';
+import UiDateDivider from '@/core/components/ui/UiDateDivider.vue';
 import SlideListItem from './SlideTransaction/SlideListItem.vue';
 import UpdateItemModal from './SlideTransaction/UpdateItemModal.vue';
 
@@ -85,8 +86,13 @@ describe('AllTransactionsModal.vue', () => {
 
     const groups = wrapper.findAll('ion-item-group');
     expect(groups).toHaveLength(2);
-    expect(wrapper.text()).toContain('15.10.2026 Thursday');
-    expect(wrapper.text()).toContain('03.10.2026 Saturday');
+    const dividers = wrapper.findAllComponents(UiDateDivider);
+    expect(dividers).toHaveLength(2);
+    expect(dividers.every((d) => d.props('sticky') === true)).toBe(true);
+    expect(dividers.map((d) => d.props('total'))).toEqual([250, 500]);
+    expect(wrapper.text()).toContain('Today');
+    expect(wrapper.text()).toContain('Sat, 3 Oct');
+    expect(wrapper.text()).not.toContain('KGS');
 
     const slideItems = wrapper.findAllComponents(SlideListItem);
     expect(slideItems).toHaveLength(2);
@@ -189,7 +195,7 @@ describe('AllTransactionsModal.vue', () => {
 
     expect(wrapper.findAllComponents(SlideListItem)).toHaveLength(1);
     expect(wrapper.text()).not.toContain('Old Train Ticket');
-    expect(wrapper.text()).not.toContain('03.10.2026 Saturday');
+    expect(wrapper.text()).not.toContain('Sat, 3 Oct');
     expect(store.total).toBe(250);
     expect(wrapper.emitted('update:modelValue')).toBeUndefined();
 
@@ -198,7 +204,7 @@ describe('AllTransactionsModal.vue', () => {
     expect(reportStore.reportList.map((r) => r.name)).toEqual(['Food']);
   });
 
-  it('closes modal when clicking Close chip', async () => {
+  it('closes modal when clicking Close button', async () => {
     const store = useTransactionStore();
     await store.getTransactionsByRange('month');
 

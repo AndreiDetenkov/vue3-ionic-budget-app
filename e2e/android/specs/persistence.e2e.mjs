@@ -6,7 +6,7 @@ export const name = 'Cold start, IndexedDB v2, empty localStorage, restart persi
 export async function run(ctx) {
   let { cdp } = ctx;
 
-  await cdp.waitForText('[data-testid="transactions-empty"]', 'Oops!...No Transactions at this moment');
+  await cdp.waitForText('[data-testid="transactions-empty"]', /No expenses yet/);
 
   await cdp.click('[data-testid="tab-add"]');
   await cdp.waitForText('[data-testid="category-card-food"] .card-title', 'Food');
