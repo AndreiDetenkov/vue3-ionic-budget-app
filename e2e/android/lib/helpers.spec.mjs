@@ -122,6 +122,7 @@ describe('android e2e helpers', () => {
       expect(reports.lastYear.subtitle).toBe('yearly spending');
       expect(reports.lastYear.periodLabel).toBe('2025');
       expect(reports.lastYear.reports).toHaveLength(2);
+      expect(reports.lastYear.reports.map((r) => r.name)).toEqual(['Transportation', 'Housing']);
     });
 
     it('uses explicit device timezone offset across UTC month/year boundaries', () => {

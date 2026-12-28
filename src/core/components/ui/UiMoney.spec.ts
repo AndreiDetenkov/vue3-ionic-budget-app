@@ -8,8 +8,8 @@ describe('UiMoney.vue', () => {
       props: { value: 282254 },
     });
 
-    expect(wrapper.find('.ui-money__value').text()).toBe('282 254');
-    expect(wrapper.find('.ui-money__currency').text()).toBe('KGS');
+    expect(wrapper.find('[data-testid="ui-money-value"]').text()).toBe('282 254');
+    expect(wrapper.find('[data-testid="ui-money-currency"]').text()).toBe('KGS');
     expect(wrapper.classes()).toContain('ui-money--md');
     expect(wrapper.classes()).toContain('ui-money--default');
   });
@@ -19,8 +19,8 @@ describe('UiMoney.vue', () => {
       props: { value: 1500, currency: false },
     });
 
-    expect(wrapper.find('.ui-money__value').text()).toBe('1 500');
-    expect(wrapper.find('.ui-money__currency').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="ui-money-value"]').text()).toBe('1 500');
+    expect(wrapper.find('[data-testid="ui-money-currency"]').exists()).toBe(false);
   });
 
   it.each(['sm', 'md', 'lg', 'display'] as const)('applies size modifier class for size="%s"', (size) => {
@@ -28,7 +28,7 @@ describe('UiMoney.vue', () => {
       props: { value: 0, size },
     });
 
-    expect(wrapper.find('.ui-money__value').text()).toBe('0');
+    expect(wrapper.find('[data-testid="ui-money-value"]').text()).toBe('0');
     expect(wrapper.classes()).toContain(`ui-money--${size}`);
   });
 

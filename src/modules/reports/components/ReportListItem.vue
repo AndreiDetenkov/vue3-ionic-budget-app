@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { IonCol, IonGrid, IonItem, IonLabel, IonRow } from '@ionic/vue';
+import { IonItem } from '@ionic/vue';
 import { formatDate } from '@/core/utils/dates';
-import { Transaction } from '@/modules/transactions';
-import { formatAmount } from '@/core/utils';
+import type { Transaction } from '@/modules/transactions';
+import UiMoney from '@/core/components/ui/UiMoney.vue';
 
 type ItemProp = Pick<Transaction, 'name' | 'value' | 'createdAt'>;
 
@@ -10,35 +10,58 @@ defineProps<{ item: ItemProp }>();
 </script>
 
 <template>
-  <ion-item>
-    <ion-grid>
-      <ion-row class="ion-align-items-center">
-        <ion-col>
-          <ion-label class="title">{{ item.name }}</ion-label>
-        </ion-col>
+  <ion-item class="report-item" data-testid="report-item">
+    <div class="report-item__row">
+      <span class="title" data-testid="report-item-title">{{ item.name }}</span>
 
-        <ion-col size="auto">
-          <ion-label class="amount">{{ formatAmount(item.value) }}</ion-label>
-          <ion-label class="date">{{ formatDate(item.createdAt) }}</ion-label>
-        </ion-col>
-      </ion-row>
-    </ion-grid>
+      <div class="report-item__meta">
+        <UiMoney :value="item.value" size="sm" :currency="false" data-testid="report-item-amount" />
+        <span class="date">{{ formatDate(item.createdAt) }}</span>
+      </div>
+    </div>
   </ion-item>
 </template>
 
 <style scoped>
-.title {
-  font-size: 1rem;
+.report-item {
+  --background: var(--ds-bg-surface);
+  --border-color: var(--ds-border-default);
+  --padding-start: var(--ds-space-4);
+  --inner-padding-end: var(--ds-space-4);
+  --padding-top: var(--ds-space-2);
+  --padding-bottom: var(--ds-space-2);
 }
 
-.amount {
-  font-size: 1rem;
-  text-align: right;
+.report-item__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-space-3);
+  width: 100%;
+}
+
+.title {
+  font-size: var(--ds-type-body-size);
+  line-height: var(--ds-type-body-line);
+  font-weight: var(--ds-type-body-weight);
+  color: var(--ds-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.report-item__meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--ds-space-1);
+  flex: none;
 }
 
 .date {
-  color: var(--ion-color-medium);
-  font-size: 0.65rem;
-  text-align: right;
+  font-size: var(--ds-type-caption-size);
+  line-height: var(--ds-type-caption-line);
+  font-weight: var(--ds-type-caption-weight);
+  color: var(--ds-text-secondary);
 }
 </style>

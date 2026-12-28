@@ -3,6 +3,9 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { createInMemoryStorage, setStorage, type Category } from '@/core/storage';
 import TotalAmountCard from '@/core/components/TotalAmountCard.vue';
+import UiCategoryAvatar from '@/core/components/ui/UiCategoryAvatar.vue';
+import UiEmptyState from '@/core/components/ui/UiEmptyState.vue';
+import UiMoney from '@/core/components/ui/UiMoney.vue';
 import { useReportStore } from '@/modules/reports';
 import ReportsPage from './ReportsPage.vue';
 
@@ -147,5 +150,65 @@ describe('ReportsPage.vue', () => {
     expect(card.find('ion-card-subtitle').text()).toBe('yearly spending');
     expect(card.find('ion-chip').text()).toBe('2025');
     expect(card.find('[data-testid="reports-total-amount"]').text()).toBe('5 000');
+  });
+
+  it('renders sorted category breakdown with avatar, share percentage, progress bar, and empty state when period has no expenses', async () => {
+    const sportCategory: Category = { id: 'cat-sport', title: 'Sport', icon: 'sport' };
+    setStorage(
+      createInMemoryStorage({
+        categories: [foodCategory, sportCategory],
+        transactions: [
+          {
+            id: 'tx-sport',
+            name: 'Gym',
+            value: 250,
+            createdAt: '2026-10-12T10:00:00.000Z',
+            categoryId: sportCategory.id,
+            category: sportCategory,
+          },
+          {
+            id: 'tx-food',
+            name: 'Groceries',
+            value: 750,
+            createdAt: '2026-10-10T10:00:00.000Z',
+            categoryId: foodCategory.id,
+            category: foodCategory,
+          },
+        ],
+      }),
+    );
+
+    const wrapper = mount(ReportsPage);
+    ionViewWillEnterCallback?.();
+    await flushPromises();
+
+    const accordions = wrapper.findAll('ion-accordion');
+    expect(accordions).toHaveLength(2);
+    expect(accordions.map((a) => a.attributes('data-testid'))).toEqual([
+      'report-accordion-food',
+      'report-accordion-sport',
+    ]);
+
+    const foodHeader = accordions[0].find('[data-testid="report-header"]');
+    expect(foodHeader.findComponent(UiCategoryAvatar).props('size')).toBe('sm');
+    expect(foodHeader.find('[data-testid="report-header-title"]').text()).toBe('Food');
+    expect(foodHeader.find('[data-testid="report-header-amount"] [data-testid="ui-money-value"]').text()).toBe('750');
+    expect(foodHeader.find('[data-testid="report-header-amount"] [data-testid="ui-money-currency"]').text()).toBe(
+      'KGS',
+    );
+    expect(foodHeader.find('[data-testid="report-header-share"]').text()).toBe('75%');
+    expect(foodHeader.find('[data-testid="report-header-progress"]').attributes('aria-valuenow')).toBe('75');
+
+    const foodItem = accordions[0].find('[data-testid="report-item"]');
+    expect(foodItem.find('[data-testid="report-item-title"]').text()).toBe('Groceries');
+    expect(foodItem.findComponent(UiMoney).props('currency')).toBe(false);
+    expect(foodItem.find('[data-testid="report-item-amount"]').text().trim()).toBe('750');
+
+    // Switch to a period with no transactions -> UiEmptyState
+    await wrapper.find('[data-testid="report-filter-lastYear"]').trigger('click');
+    await flushPromises();
+
+    expect(wrapper.findAll('ion-accordion')).toHaveLength(0);
+    expect(wrapper.findComponent(UiEmptyState).exists()).toBe(true);
   });
 });

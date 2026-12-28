@@ -54,3 +54,9 @@ onIonViewWillEnter(() => {
     </ion-content>
   </ion-page>
 </template>
+
+<style scoped>
+ion-content {
+  --background: var(--ds-bg-app);
+}
+</style>

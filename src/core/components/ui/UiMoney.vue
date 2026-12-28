@@ -19,8 +19,8 @@ const formattedValue = computed(() => formatAmount(value));
 
 <template>
   <span class="ui-money" :class="[`ui-money--${size}`, `ui-money--${tone}`]">
-    <span class="ui-money__value">{{ formattedValue }}</span>
-    <span v-if="currency" class="ui-money__currency">KGS</span>
+    <span class="ui-money__value" data-testid="ui-money-value">{{ formattedValue }}</span>
+    <span v-if="currency" class="ui-money__currency" data-testid="ui-money-currency">KGS</span>
   </span>
 </template>
 

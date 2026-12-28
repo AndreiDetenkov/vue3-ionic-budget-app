@@ -77,12 +77,6 @@ describe('useReportStore', () => {
     expect(store.isLoading).toBe(false);
     expect(store.reportList).toEqual([
       {
-        name: 'Sport',
-        value: 500,
-        icon: 'sport',
-        transactions: [expect.objectContaining({ id: 'tx-3', value: 500 })],
-      },
-      {
         name: 'Food',
         value: 1000,
         icon: 'food',
@@ -90,6 +84,12 @@ describe('useReportStore', () => {
           expect.objectContaining({ id: 'tx-2', value: 400 }),
           expect.objectContaining({ id: 'tx-1', value: 600 }),
         ],
+      },
+      {
+        name: 'Sport',
+        value: 500,
+        icon: 'sport',
+        transactions: [expect.objectContaining({ id: 'tx-3', value: 500 })],
       },
     ]);
     expect(store.totalAmount).toBe('1 500');
@@ -232,16 +232,16 @@ describe('useReportStore', () => {
     expect(store.totalAmount).toBe('1 500');
     expect(store.reportList).toEqual([
       {
-        name: 'Sport',
-        value: 700,
-        icon: 'sport',
-        transactions: [expect.objectContaining({ name: 'Yoga', value: 700 })],
-      },
-      {
         name: 'Food',
         value: 800,
         icon: 'food',
         transactions: [expect.objectContaining({ id: 'tx-1', name: 'Lunch Updated', value: 800 })],
+      },
+      {
+        name: 'Sport',
+        value: 700,
+        icon: 'sport',
+        transactions: [expect.objectContaining({ name: 'Yoga', value: 700 })],
       },
     ]);
 
@@ -325,5 +325,36 @@ describe('useReportStore', () => {
     await firstCall;
 
     expect(store.totalAmount).toBe('900');
+  });
+
+  it('safely aggregates categories whose id matches Object.prototype keys', async () => {
+    const protoCategory: Category = { id: 'toString', title: 'Custom', icon: 'other' };
+    setStorage(
+      createInMemoryStorage({
+        categories: [protoCategory],
+        transactions: [
+          {
+            id: 'tx-proto',
+            name: 'Prototype edge case',
+            value: 300,
+            createdAt: '2026-10-10T12:00:00.000Z',
+            categoryId: protoCategory.id,
+            category: protoCategory,
+          },
+        ],
+      }),
+    );
+
+    const store = useReportStore();
+    await store.refreshReports();
+
+    expect(store.reportList).toEqual([
+      {
+        name: 'Custom',
+        value: 300,
+        icon: 'other',
+        transactions: [expect.objectContaining({ id: 'tx-proto', value: 300 })],
+      },
+    ]);
   });
 });

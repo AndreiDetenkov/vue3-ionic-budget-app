@@ -100,10 +100,15 @@ export async function run(ctx) {
     );
 
     const renderedGroups = await cdp.eval(`
-      Array.from(document.querySelectorAll('ion-tabs ion-router-outlet > .ion-page:not(.ion-page-hidden) ion-accordion')).map((acc) => ({
-        name: (acc.querySelector('ion-item[slot="header"] .title')?.textContent ?? '').trim(),
-        amount: (acc.querySelector('ion-item[slot="header"] .amount')?.textContent ?? '').replace(/\\s+/g, ' ').trim(),
-      }))
+      Array.from(document.querySelectorAll('ion-tabs ion-router-outlet > .ion-page:not(.ion-page-hidden) ion-accordion')).map((acc) => {
+        const amountEl = acc.querySelector('[data-testid="report-header-amount"]');
+        const valueText = (amountEl?.querySelector('[data-testid="ui-money-value"]')?.textContent ?? '').trim();
+        const currencyText = (amountEl?.querySelector('[data-testid="ui-money-currency"]')?.textContent ?? '').trim();
+        return {
+          name: (acc.querySelector('[data-testid="report-header-title"]')?.textContent ?? '').trim(),
+          amount: currencyText ? \`\${valueText} \${currencyText}\` : valueText,
+        };
+      })
     `);
     assert.deepEqual(
       renderedGroups,
@@ -119,16 +124,16 @@ export async function run(ctx) {
         `Boolean(document.querySelector(${JSON.stringify(accordionSel)})?.classList.contains('accordion-expanded'))`,
       );
       if (!isExpanded) {
-        await cdp.click(`${accordionSel} ion-item[slot="header"]`);
+        await cdp.click(`${accordionSel} [data-testid="report-header"]`);
       }
       await cdp.waitFor(
         `Boolean(document.querySelector(${JSON.stringify(`${accordionSel}.accordion-expanded div[slot="content"]`)}))`,
         { label: `accordion expansion for ${filter.label}` },
       );
       const renderedItems = await cdp.eval(`
-        Array.from(document.querySelectorAll(${JSON.stringify(`${accordionSel} div[slot="content"] ion-item`)})).map((item) => ({
-          name: (item.querySelector('.title')?.textContent ?? '').trim(),
-          amount: (item.querySelector('.amount')?.textContent ?? '').trim(),
+        Array.from(document.querySelectorAll(${JSON.stringify(`${accordionSel} [data-testid="report-item"]`)})).map((item) => ({
+          name: (item.querySelector('[data-testid="report-item-title"]')?.textContent ?? '').trim(),
+          amount: (item.querySelector('[data-testid="report-item-amount"]')?.textContent ?? '').trim(),
         }))
       `);
       for (const tx of firstReport.transactions) {
