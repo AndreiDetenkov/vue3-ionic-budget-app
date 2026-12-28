@@ -129,26 +129,26 @@ describe('ReportsPage.vue', () => {
 
     const card = wrapper.findComponent(TotalAmountCard);
     expect(card.exists()).toBe(true);
-    expect(card.find('ion-card-subtitle').text()).toBe('monthly spending');
-    expect(card.find('ion-chip').text()).toBe('October 2026');
+    expect(card.find('[data-testid="total-amount-subtitle"]').text()).toBe('monthly spending');
+    expect(card.find('[data-testid="total-amount-period"]').text()).toBe('October 2026');
     expect(card.find('[data-testid="reports-total-amount"]').text()).toBe('300');
 
     await wrapper.find('[data-testid="report-filter-lastMonth"]').trigger('click');
     await flushPromises();
-    expect(card.find('ion-card-subtitle').text()).toBe('monthly spending');
-    expect(card.find('ion-chip').text()).toBe('September 2026');
+    expect(card.find('[data-testid="total-amount-subtitle"]').text()).toBe('monthly spending');
+    expect(card.find('[data-testid="total-amount-period"]').text()).toBe('September 2026');
     expect(card.find('[data-testid="reports-total-amount"]').text()).toBe('700');
 
     await wrapper.find('[data-testid="report-filter-currentYear"]').trigger('click');
     await flushPromises();
-    expect(card.find('ion-card-subtitle').text()).toBe('yearly spending');
-    expect(card.find('ion-chip').text()).toBe('2026');
+    expect(card.find('[data-testid="total-amount-subtitle"]').text()).toBe('yearly spending');
+    expect(card.find('[data-testid="total-amount-period"]').text()).toBe('2026');
     expect(card.find('[data-testid="reports-total-amount"]').text()).toBe('1 000');
 
     await wrapper.find('[data-testid="report-filter-lastYear"]').trigger('click');
     await flushPromises();
-    expect(card.find('ion-card-subtitle').text()).toBe('yearly spending');
-    expect(card.find('ion-chip').text()).toBe('2025');
+    expect(card.find('[data-testid="total-amount-subtitle"]').text()).toBe('yearly spending');
+    expect(card.find('[data-testid="total-amount-period"]').text()).toBe('2025');
     expect(card.find('[data-testid="reports-total-amount"]').text()).toBe('5 000');
   });
 
@@ -249,7 +249,10 @@ describe('ReportsPage.vue', () => {
     expect(wrapper.find('[data-testid="total-amount-skeleton"]').exists()).toBe(true);
     expect(wrapper.find('[data-testid="reports-total-amount"]').exists()).toBe(false);
     expect(wrapper.find('[data-testid="reports-loading"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="reports-loading"]').attributes('role')).toBe('status');
     expect(wrapper.find('[data-testid="reports-loading"]').attributes('aria-busy')).toBe('true');
+    expect(wrapper.find('[data-testid="reports-loading"]').attributes('aria-label')).toBe('Loading reports');
+    expect(wrapper.findAll('[data-testid="reports-loading-card"]')).toHaveLength(3);
     expect(wrapper.find('[data-testid="reports-empty"]').exists()).toBe(false);
 
     // Resolve initial load
@@ -262,7 +265,8 @@ describe('ReportsPage.vue', () => {
     expect(wrapper.find('[data-testid="reports-total-amount"]').text()).toBe('450');
     expect(wrapper.findAll('[data-testid^="report-accordion-"]')).toHaveLength(1);
 
-    // 2. Switch period: stale amount and accordions replaced by loading skeletons
+    // 2. Switch period while a fetch is pending: filters remain interactive and latest period wins
+    await wrapper.find('[data-testid="report-filter-currentYear"]').trigger('click');
     await wrapper.find('[data-testid="report-filter-lastYear"]').trigger('click');
 
     expect(wrapper.find('[data-testid="header-progress-bar"]').exists()).toBe(true);
@@ -273,7 +277,14 @@ describe('ReportsPage.vue', () => {
     expect(wrapper.find('[data-testid="reports-empty"]').exists()).toBe(false);
     expect(wrapper.find('[data-testid="total-amount-period"]').text()).toBe('2025');
 
-    // Resolve period switch (no expenses in lastYear -> empty state)
+    // Resolve stale first request (currentYear) -> loading must stay active
+    pendingResolvers.shift()?.();
+    await flushPromises();
+
+    expect(wrapper.find('[data-testid="total-amount-skeleton"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="reports-loading"]').exists()).toBe(true);
+
+    // Resolve latest request (lastYear, no expenses -> empty state)
     pendingResolvers.shift()?.();
     await flushPromises();
 

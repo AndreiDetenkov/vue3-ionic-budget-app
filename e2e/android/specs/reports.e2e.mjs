@@ -23,6 +23,19 @@ export async function run(ctx) {
 
   await cdp.click('[data-testid="tab-reports"]');
   await cdp.waitForText('ion-title', 'Reports');
+  await cdp.waitFor(
+    `(() => {
+      const page = document.querySelector('ion-tabs ion-router-outlet > .ion-page:not(.ion-page-hidden)');
+      return Boolean(
+        page &&
+          !page.querySelector('[data-testid="header-progress-bar"]') &&
+          !page.querySelector('[data-testid="total-amount-skeleton"]') &&
+          !page.querySelector('[data-testid="reports-loading"]') &&
+          page.querySelector('[data-testid="reports-total-amount"]'),
+      );
+    })()`,
+    { timeoutMs: 10000, label: 'initial Reports load to settle before filter assertions' },
+  );
 
   const filters = [
     { label: 'Current month', key: 'currentMonth' },
@@ -33,59 +46,61 @@ export async function run(ctx) {
 
   for (const filter of filters) {
     const expectedPeriod = expected[filter.key];
-    await cdp.eval(`(() => {
-      const page = document.querySelector('ion-tabs ion-router-outlet > .ion-page:not(.ion-page-hidden)');
-      window.__reportsLoadingObserved = null;
-      if (window.__reportsLoadingObserver) {
-        window.__reportsLoadingObserver.disconnect();
-      }
-      if (!page) return;
-      const checkLoading = () => {
-        const progressBar = page.querySelector('[data-testid="header-progress-bar"]');
-        const card = page.querySelector('[data-testid="total-amount-card"]');
-        const amountSkeleton = page.querySelector('[data-testid="total-amount-skeleton"]');
-        const amountValue = page.querySelector('[data-testid="reports-total-amount"]');
-        const listSkeleton = page.querySelector('[data-testid="reports-loading"]');
-        const emptyState = page.querySelector('[data-testid="reports-empty"]');
-        if (amountSkeleton && listSkeleton) {
-          const amountRect = amountSkeleton.getBoundingClientRect();
-          const listRect = listSkeleton.getBoundingClientRect();
-          window.__reportsLoadingObserved = {
-            hasProgressBar: Boolean(progressBar),
-            cardAriaBusy: card?.getAttribute('aria-busy') ?? null,
-            amountSkeletonVisible: amountRect.width > 0 && amountRect.height > 0,
-            amountHidden: !amountValue,
-            listSkeletonVisible: listRect.width > 0 && listRect.height > 0,
-            listAriaBusy: listSkeleton.getAttribute('aria-busy'),
-            skeletonCardCount: listSkeleton.children.length,
-            emptyHidden: !emptyState,
-          };
-          window.__reportsLoadingObserver?.disconnect();
-        }
-      };
-      const observer = new MutationObserver(checkLoading);
-      observer.observe(page, { childList: true, subtree: true, attributes: true });
-      window.__reportsLoadingObserver = observer;
-    })()`);
-
-    await cdp.click(`[data-testid="report-filter-${filter.key}"]`);
-
-    await cdp.waitFor(
-      `(() => {
+    let loadingObserved;
+    try {
+      await cdp.eval(`(() => {
         const page = document.querySelector('ion-tabs ion-router-outlet > .ion-page:not(.ion-page-hidden)');
-        if (!page || page.querySelector('[data-testid="header-progress-bar"]')) return false;
-        if (page.querySelector('[data-testid="total-amount-skeleton"]') || page.querySelector('[data-testid="reports-loading"]')) return false;
-        const amt = page.querySelector('[data-testid="reports-total-amount"]');
-        return amt && (amt.textContent ?? '').trim() === ${JSON.stringify(expectedPeriod.totalAmount)};
-      })()`,
-      { timeoutMs: 10000, label: `Reports total for ${filter.label} === ${expectedPeriod.totalAmount}` },
-    );
+        window.__reportsLoadingObserved = null;
+        window.__reportsLoadingObserver?.disconnect();
+        if (!page) return;
+        const checkLoading = () => {
+          const progressBar = page.querySelector('[data-testid="header-progress-bar"]');
+          const card = page.querySelector('[data-testid="total-amount-card"]');
+          const amountSkeleton = page.querySelector('[data-testid="total-amount-skeleton"]');
+          const amountValue = page.querySelector('[data-testid="reports-total-amount"]');
+          const listSkeleton = page.querySelector('[data-testid="reports-loading"]');
+          const emptyState = page.querySelector('[data-testid="reports-empty"]');
+          if (amountSkeleton && listSkeleton) {
+            const amountRect = amountSkeleton.getBoundingClientRect();
+            const listRect = listSkeleton.getBoundingClientRect();
+            window.__reportsLoadingObserved = {
+              hasProgressBar: Boolean(progressBar),
+              cardAriaBusy: card?.getAttribute('aria-busy') ?? null,
+              amountSkeletonVisible: amountRect.width > 0 && amountRect.height > 0,
+              amountHidden: !amountValue,
+              listSkeletonVisible: listRect.width > 0 && listRect.height > 0,
+              listAriaBusy: listSkeleton.getAttribute('aria-busy'),
+              skeletonCardCount: listSkeleton.querySelectorAll('[data-testid="reports-loading-card"]').length,
+              emptyHidden: !emptyState,
+            };
+            window.__reportsLoadingObserver?.disconnect();
+          }
+        };
+        const observer = new MutationObserver(checkLoading);
+        observer.observe(page, { childList: true, subtree: true });
+        window.__reportsLoadingObserver = observer;
+      })()`);
 
-    const loadingObserved = await cdp.eval(`(() => {
-      window.__reportsLoadingObserver?.disconnect();
-      window.__reportsLoadingObserver = null;
-      return window.__reportsLoadingObserved;
-    })()`);
+      await cdp.click(`[data-testid="report-filter-${filter.key}"]`);
+
+      await cdp.waitFor(
+        `(() => {
+          const page = document.querySelector('ion-tabs ion-router-outlet > .ion-page:not(.ion-page-hidden)');
+          if (!page || page.querySelector('[data-testid="header-progress-bar"]')) return false;
+          if (page.querySelector('[data-testid="total-amount-skeleton"]') || page.querySelector('[data-testid="reports-loading"]')) return false;
+          const amt = page.querySelector('[data-testid="reports-total-amount"]');
+          return amt && (amt.textContent ?? '').trim() === ${JSON.stringify(expectedPeriod.totalAmount)};
+        })()`,
+        { timeoutMs: 10000, label: `Reports total for ${filter.label} === ${expectedPeriod.totalAmount}` },
+      );
+
+      loadingObserved = await cdp.eval('window.__reportsLoadingObserved');
+    } finally {
+      await cdp.eval(`(() => {
+        window.__reportsLoadingObserver?.disconnect();
+        window.__reportsLoadingObserver = null;
+      })()`);
+    }
     assert.ok(loadingObserved, `Expected loading skeleton state to render when selecting "${filter.label}"`);
     assert.equal(loadingObserved.hasProgressBar, true, `Header progress bar should show while loading ${filter.label}`);
     assert.equal(

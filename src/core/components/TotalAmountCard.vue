@@ -29,7 +29,13 @@ const {
     <ion-card-header>
       <ion-card-subtitle data-testid="total-amount-subtitle">{{ subtitle }}</ion-card-subtitle>
       <ion-card-title>
-        <ion-skeleton-text v-if="loading" animated class="amount-skeleton" data-testid="total-amount-skeleton" />
+        <ion-skeleton-text
+          v-if="loading"
+          animated
+          aria-hidden="true"
+          class="amount-skeleton"
+          data-testid="total-amount-skeleton"
+        />
         <template v-else>
           <span class="amount" :data-testid="amountTestId">{{ amount }}</span>
           <span class="currency" data-testid="total-amount-currency">&nbsp;KGS</span>
@@ -92,7 +98,14 @@ ion-card-title .currency {
   margin: 0;
   border-radius: var(--ds-radius-sm);
   --background: var(--ds-bg-on-brand);
-  --background-rgb: 208, 253, 228;
+  --background-rgb: var(--ds-bg-on-brand-rgb);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .amount-skeleton {
+    animation: none;
+    background: var(--ds-bg-on-brand);
+  }
 }
 
 @supports (font-size: 1cqi) {
