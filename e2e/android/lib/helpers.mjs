@@ -276,7 +276,7 @@ export function computeExpectedReports(transactions, nowDate = new Date(), categ
       periodLabel,
       totalNumeric,
       totalAmount: formatAmount(totalNumeric),
-      reports: Array.from(groups.values()),
+      reports: Array.from(groups.values()).sort((a, b) => b.value - a.value),
     };
   }
 

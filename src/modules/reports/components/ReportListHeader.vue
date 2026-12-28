@@ -1,70 +1,127 @@
 <script setup lang="ts">
-import { IonCol, IonGrid, IonItem, IonLabel, IonRow, IonThumbnail } from '@ionic/vue';
+import { computed } from 'vue';
+import { IonItem } from '@ionic/vue';
 import { type CategoryReport } from '@/modules/reports';
-import { formatAmount, getCategoryIconUrl } from '@/core/utils';
+import UiCategoryAvatar from '@/core/components/ui/UiCategoryAvatar.vue';
+import UiMoney from '@/core/components/ui/UiMoney.vue';
 
 interface Props {
   name: CategoryReport['name'];
   value: CategoryReport['value'];
   icon: CategoryReport['icon'];
+  share?: number;
 }
 
-const { icon, name, value } = defineProps<Props>();
+const { icon, name, value, share = 0 } = defineProps<Props>();
+
+const clampedShare = computed(() => (Number.isFinite(share) ? Math.min(100, Math.max(0, Math.round(share))) : 0));
 </script>
 
 <template>
-  <ion-item slot="header">
-    <ion-grid>
-      <ion-row class="ion-align-items-center">
-        <ion-col size="auto" class="ion-no-padding">
-          <ion-thumbnail>
-            <div class="category-icon" :style="{ maskImage: `url(${getCategoryIconUrl(icon)})` }" />
-          </ion-thumbnail>
-        </ion-col>
+  <ion-item slot="header" lines="none" class="report-header">
+    <div class="report-header__row">
+      <UiCategoryAvatar :icon="icon" size="sm" />
 
-        <ion-col class="ion-padding-start">
-          <ion-label class="title">{{ name }}</ion-label>
-        </ion-col>
+      <div class="report-header__body">
+        <div class="report-header__top">
+          <span class="title">{{ name }}</span>
+          <div class="report-header__values">
+            <span class="report-header__share">{{ clampedShare }}%</span>
+            <UiMoney :value="value" size="md" class="amount" />
+          </div>
+        </div>
 
-        <ion-col size="auto">
-          <ion-label class="amount">{{ formatAmount(value) }} &nbsp;<span class="currency">KGS</span> </ion-label>
-        </ion-col>
-      </ion-row>
-    </ion-grid>
+        <div
+          class="report-header__bar"
+          role="progressbar"
+          :aria-valuenow="clampedShare"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          :aria-label="`${name} share`"
+        >
+          <div class="report-header__bar-fill" :style="{ width: `${clampedShare}%` }" />
+        </div>
+      </div>
+    </div>
   </ion-item>
 </template>
 
 <style scoped>
-ion-thumbnail {
-  --size: 40px;
-  --border-radius: 0.7rem;
-  padding: 0.5rem;
-  background: var(--ion-color-bg-green-pastel);
+.report-header {
+  --background: var(--ds-bg-surface);
+  --padding-start: var(--ds-space-3);
+  --inner-padding-end: var(--ds-space-2);
+  --padding-top: var(--ds-space-3);
+  --padding-bottom: var(--ds-space-3);
+  --min-height: var(--ds-tap-min);
 }
 
-.category-icon {
+.report-header__row {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-3);
   width: 100%;
+  padding-right: var(--ds-space-2);
+}
+
+.report-header__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-2);
+  flex: 1;
+  min-width: 0;
+}
+
+.report-header__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ds-space-2);
+}
+
+.title {
+  font-size: var(--ds-type-body-lg-size);
+  line-height: var(--ds-type-body-lg-line);
+  font-weight: var(--ds-type-body-lg-weight);
+  color: var(--ds-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.report-header__values {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--ds-space-2);
+  flex: none;
+}
+
+.report-header__share {
+  font-size: var(--ds-type-caption-size);
+  line-height: var(--ds-type-caption-line);
+  font-weight: var(--ds-type-caption-weight);
+  font-variant-numeric: var(--ds-font-numeric);
+  color: var(--ds-text-secondary);
+}
+
+.report-header__bar {
+  width: 100%;
+  height: 6px;
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-bg-subtle);
+  overflow: hidden;
+}
+
+.report-header__bar-fill {
   height: 100%;
-  background-color: var(--ion-color-primary-tint);
-  mask-size: contain;
-  mask-repeat: no-repeat;
-  mask-position: center;
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-green-600);
+  transition: width var(--ds-duration-base) var(--ds-ease-standard);
 }
 
-.currency {
-  color: var(--ion-color-medium);
-  font-size: 0.8rem;
-  font-weight: 600;
-}
-
-ion-label.title {
-  font-size: 1rem;
-  font-weight: 600;
-}
-
-ion-label.amount {
-  font-size: 1.1rem;
-  font-weight: 600;
-  text-align: right;
+@media (prefers-reduced-motion: reduce) {
+  .report-header__bar-fill {
+    transition: none;
+  }
 }
 </style>

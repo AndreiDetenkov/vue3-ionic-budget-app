@@ -18,7 +18,7 @@ describe('ReportFilters.vue', () => {
     vi.useRealTimers();
   });
 
-  it('renders all 4 period chips with "Current month" active by default and does not fetch on mount', () => {
+  it('renders all 4 period buttons with aria-pressed and "Current month" active by default without fetching on mount', () => {
     const getTransactionsByRangeSpy = vi.fn().mockResolvedValue([]);
     setStorage({
       ...createInMemoryStorage(),
@@ -26,15 +26,21 @@ describe('ReportFilters.vue', () => {
     });
 
     const wrapper = mount(ReportFilters);
-    const chips = wrapper.findAllComponents({ name: 'IonChip' });
+    const buttons = wrapper.findAll('button');
 
-    expect(chips).toHaveLength(4);
-    expect(chips.map((chip) => chip.text())).toEqual(['Last year', 'Current year', 'Last month', 'Current month']);
-    expect(chips.map((chip) => chip.props('outline'))).toEqual([true, true, true, false]);
+    expect(buttons).toHaveLength(4);
+    expect(buttons.map((btn) => btn.text())).toEqual(['Last year', 'Current year', 'Last month', 'Current month']);
+    expect(buttons.map((btn) => btn.attributes('data-testid'))).toEqual([
+      'report-filter-lastYear',
+      'report-filter-currentYear',
+      'report-filter-lastMonth',
+      'report-filter-currentMonth',
+    ]);
+    expect(buttons.map((btn) => btn.attributes('aria-pressed'))).toEqual(['false', 'false', 'false', 'true']);
     expect(getTransactionsByRangeSpy).not.toHaveBeenCalled();
   });
 
-  it('updates selectedPeriod, chip outline state, and Category Reports when a period chip is clicked', async () => {
+  it('updates selectedPeriod, aria-pressed state, and Category Reports when a period button is clicked', async () => {
     setStorage(
       createInMemoryStorage({
         categories: [foodCategory],
@@ -61,22 +67,22 @@ describe('ReportFilters.vue', () => {
 
     const reportStore = useReportStore();
     const wrapper = mount(ReportFilters);
-    const chips = wrapper.findAllComponents({ name: 'IonChip' });
+    const buttons = wrapper.findAll('button');
 
     // Click "Last month" (index 2)
-    await chips[2].trigger('click');
+    await buttons[2].trigger('click');
     await flushPromises();
 
     expect(reportStore.selectedPeriod).toBe('lastMonth');
     expect(reportStore.totalAmount).toBe('900');
-    expect(chips.map((chip) => chip.props('outline'))).toEqual([true, true, false, true]);
+    expect(buttons.map((btn) => btn.attributes('aria-pressed'))).toEqual(['false', 'false', 'true', 'false']);
 
     // Click "Last year" (index 0)
-    await chips[0].trigger('click');
+    await buttons[0].trigger('click');
     await flushPromises();
 
     expect(reportStore.selectedPeriod).toBe('lastYear');
     expect(reportStore.totalAmount).toBe('2 500');
-    expect(chips.map((chip) => chip.props('outline'))).toEqual([false, true, true, true]);
+    expect(buttons.map((btn) => btn.attributes('aria-pressed'))).toEqual(['true', 'false', 'false', 'false']);
   });
 });

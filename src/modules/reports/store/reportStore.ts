@@ -28,7 +28,7 @@ export const useReportStore = defineStore('reportStore', () => {
       groups[id].transactions.push(transaction);
     }
 
-    return Object.values(groups);
+    return Object.values(groups).sort((a, b) => b.value - a.value);
   });
 
   const totalAmount = computed<string>(() => {

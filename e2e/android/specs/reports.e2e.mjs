@@ -100,10 +100,15 @@ export async function run(ctx) {
     );
 
     const renderedGroups = await cdp.eval(`
-      Array.from(document.querySelectorAll('ion-tabs ion-router-outlet > .ion-page:not(.ion-page-hidden) ion-accordion')).map((acc) => ({
-        name: (acc.querySelector('ion-item[slot="header"] .title')?.textContent ?? '').trim(),
-        amount: (acc.querySelector('ion-item[slot="header"] .amount')?.textContent ?? '').replace(/\\s+/g, ' ').trim(),
-      }))
+      Array.from(document.querySelectorAll('ion-tabs ion-router-outlet > .ion-page:not(.ion-page-hidden) ion-accordion')).map((acc) => {
+        const amountEl = acc.querySelector('ion-item[slot="header"] .amount');
+        const valueText = (amountEl?.querySelector('.ui-money__value')?.textContent ?? '').trim();
+        const currencyText = (amountEl?.querySelector('.ui-money__currency')?.textContent ?? '').trim();
+        return {
+          name: (acc.querySelector('ion-item[slot="header"] .title')?.textContent ?? '').trim(),
+          amount: currencyText ? \`\${valueText} \${currencyText}\` : valueText,
+        };
+      })
     `);
     assert.deepEqual(
       renderedGroups,

@@ -4,7 +4,7 @@ import { Capacitor } from '@capacitor/core';
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import dayjs from 'dayjs';
-import { IonButton, IonButtons, IonChip, IonContent, IonIcon, IonModal, IonSpinner, IonText } from '@ionic/vue';
+import { IonButton, IonButtons, IonChip, IonContent, IonIcon, IonModal, IonSpinner } from '@ionic/vue';
 import { cloudDownloadOutline, cloudUploadOutline, logoGoogle, logOutOutline, syncOutline } from 'ionicons/icons';
 import BaseHeader from '@/core/components/BaseHeader.vue';
 import { useToast } from '@/core/composables/useToast';
@@ -225,9 +225,7 @@ const handleSignOut = () =>
         <section class="backup-section">
           <h2 class="section-title">Cloud Sync (Firebase)</h2>
           <template v-if="!currentUser">
-            <ion-text color="medium">
-              <p class="description">Sign in with your family Google account to sync transactions across devices.</p>
-            </ion-text>
+            <p class="description">Sign in with your family Google account to sync transactions across devices.</p>
 
             <ion-button
               expand="block"
@@ -244,11 +242,9 @@ const handleSignOut = () =>
           </template>
 
           <template v-else>
-            <ion-text color="dark">
-              <p class="description">
-                Signed in as <strong>{{ currentUser.email ?? currentUser.displayName ?? currentUser.uid }}</strong>
-              </p>
-            </ion-text>
+            <p class="description description--primary">
+              Signed in as <strong>{{ currentUser.email ?? currentUser.displayName ?? currentUser.uid }}</strong>
+            </p>
 
             <ion-button
               expand="block"
@@ -282,12 +278,10 @@ const handleSignOut = () =>
 
         <section class="backup-section">
           <h2 class="section-title">Local Backup</h2>
-          <ion-text color="medium">
-            <p class="description">
-              Data is stored locally on your device. Export a JSON backup anytime or merge data from a saved JSON backup
-              file.
-            </p>
-          </ion-text>
+          <p class="description">
+            Data is stored locally on your device. Export a JSON backup anytime or merge data from a saved JSON backup
+            file.
+          </p>
 
           <ion-button
             expand="block"
@@ -332,30 +326,38 @@ const handleSignOut = () =>
 
 <style scoped>
 ion-content {
-  --background: var(--ion-color-bg-light-grey);
+  --background: var(--ds-bg-app);
 }
 
 .modal-sections {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: var(--ds-section-gap);
 }
 
 .backup-section {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--ds-space-3);
 }
 
 .section-title {
   margin: 0;
-  font-size: 1rem;
-  font-weight: 600;
+  font-size: var(--ds-type-body-lg-size);
+  line-height: var(--ds-type-body-lg-line);
+  font-weight: var(--ds-type-body-lg-weight);
+  color: var(--ds-text-heading);
 }
 
 .description {
-  margin-top: 0;
-  line-height: 1.4;
+  margin: 0;
+  font-size: var(--ds-type-label-size);
+  line-height: var(--ds-type-label-line);
+  color: var(--ds-text-secondary);
+}
+
+.description--primary {
+  color: var(--ds-text-primary);
 }
 
 .hidden-file-input {
