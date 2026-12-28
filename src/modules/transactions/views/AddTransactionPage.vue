@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { IonContent, IonButtons, IonBackButton, IonPage, onIonViewWillEnter } from '@ionic/vue';
+import { IonContent, IonPage, onIonViewWillEnter } from '@ionic/vue';
 import { storeToRefs } from 'pinia';
 import { useCategoryStore } from '@/modules/categories/store/categoryStore';
 import AddTransactionForm from '@/modules/transactions/components/AddTransactionForm.vue';
@@ -13,13 +13,7 @@ onIonViewWillEnter(() => categoryStore.getCategoryList());
 
 <template>
   <ion-page>
-    <BaseHeader title="New transaction" :loading="loading" show-sync-indicator>
-      <template #buttons>
-        <ion-buttons slot="start">
-          <ion-back-button default-href="/"></ion-back-button>
-        </ion-buttons>
-      </template>
-    </BaseHeader>
+    <BaseHeader title="New transaction" :loading="loading" show-sync-indicator />
 
     <ion-content fullscreen class="ion-padding">
       <AddTransactionForm />
@@ -29,6 +23,6 @@ onIonViewWillEnter(() => categoryStore.getCategoryList());
 
 <style scoped>
 ion-content {
-  --background: var(--ion-color-bg-light-grey);
+  --background: var(--ds-bg-app);
 }
 </style>

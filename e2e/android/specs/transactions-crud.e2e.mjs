@@ -122,9 +122,7 @@ export async function run(ctx) {
   // Update name, amount, and category
   await cdp.fillIonInput('[data-testid="update-name-input"]', 'E2E Dinner');
   await cdp.fillIonInput('[data-testid="update-amount-input"]', '2500');
-  await cdp.click('[data-testid="update-category-select"]');
-  await cdp.clickText('ion-action-sheet button.action-sheet-button', 'Transportation');
-  await cdp.waitFor('!document.querySelector("ion-action-sheet")', { label: 'action sheet to close' });
+  await cdp.click('ion-modal.show-modal [data-testid="category-card-transportation"]');
 
   await cdp.clearToasts();
   await cdp.click('[data-testid="update-submit-btn"]');

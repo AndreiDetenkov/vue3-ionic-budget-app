@@ -1,92 +1,162 @@
 <script setup lang="ts">
+import { computed, useTemplateRef } from 'vue';
 import { storeToRefs } from 'pinia';
-import { IonCol, IonGrid, IonLabel, IonRippleEffect, IonRow } from '@ionic/vue';
+import { IonIcon } from '@ionic/vue';
+import { checkmark } from 'ionicons/icons';
+import UiCategoryAvatar from '@/core/components/ui/UiCategoryAvatar.vue';
 import { useCategoryStore } from '@/modules/categories';
-import { getCategoryIconUrl } from '@/core/utils';
 
 const selectedCategoryId = defineModel<string>({ required: true });
 
 const categoryStore = useCategoryStore();
 const { categories } = storeToRefs(categoryStore);
+const radioButtons = useTemplateRef<HTMLButtonElement[]>('radioButtons');
 
-function onTapHandler(id: string): void {
+const hasSelectedCategory = computed(() =>
+  categories.value.some((category) => category.id === selectedCategoryId.value),
+);
+
+function selectCategory(id: string): void {
   if (!id) {
     return;
   }
 
   selectedCategoryId.value = id;
 }
+
+function getTabIndex(id: string, index: number): number {
+  if (hasSelectedCategory.value) {
+    return id === selectedCategoryId.value ? 0 : -1;
+  }
+
+  return index === 0 ? 0 : -1;
+}
+
+function onKeydown(event: KeyboardEvent, currentIndex: number): void {
+  const count = categories.value.length;
+  if (count === 0) {
+    return;
+  }
+
+  let nextIndex: number | null = null;
+  if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+    nextIndex = (currentIndex + 1) % count;
+  } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+    nextIndex = (currentIndex - 1 + count) % count;
+  } else if (event.key === 'Home') {
+    nextIndex = 0;
+  } else if (event.key === 'End') {
+    nextIndex = count - 1;
+  }
+
+  if (nextIndex === null) {
+    return;
+  }
+
+  event.preventDefault();
+  const nextCategory = categories.value[nextIndex];
+  if (!nextCategory) {
+    return;
+  }
+
+  selectCategory(nextCategory.id);
+  radioButtons.value?.[nextIndex]?.focus();
+}
 </script>
 
 <template>
-  <ion-grid class="ion-margin-bottom">
-    <ion-row>
-      <ion-col v-for="{ id, title, icon } in categories" :key="id" size="4">
-        <div
-          @click.stop="onTapHandler(id)"
-          class="ion-activatable ripple-parent card"
-          :class="{ 'pressed-card': id === selectedCategoryId }"
-          :data-testid="`category-card-${title.toLowerCase()}`"
-        >
-          <ion-ripple-effect class="card-custom-ripple" />
-          <div class="category-icon" :style="{ maskImage: `url(${getCategoryIconUrl(icon)})` }" />
-          <ion-label class="card-title">{{ title }}</ion-label>
-        </div>
-      </ion-col>
-    </ion-row>
-  </ion-grid>
+  <div class="categories-grid" role="radiogroup" aria-label="Category">
+    <button
+      v-for="({ id, title, icon }, index) in categories"
+      :key="id"
+      ref="radioButtons"
+      type="button"
+      role="radio"
+      :aria-checked="id === selectedCategoryId"
+      :tabindex="getTabIndex(id, index)"
+      class="category-card"
+      :class="{ 'is-selected': id === selectedCategoryId }"
+      :data-testid="`category-card-${title.toLowerCase()}`"
+      @click="selectCategory(id)"
+      @keydown="onKeydown($event, index)"
+    >
+      <span v-if="id === selectedCategoryId" class="selected-indicator" aria-hidden="true">
+        <ion-icon :icon="checkmark" />
+      </span>
+      <UiCategoryAvatar :icon="icon ?? ''" size="sm" />
+      <span class="card-title">{{ title }}</span>
+    </button>
+  </div>
 </template>
 
 <style scoped>
-.card {
-  padding: 8px;
-  border: 1px solid var(--ion-color-light-shade);
-  border-radius: 8px;
+.categories-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ds-space-2);
+}
+
+.category-card {
+  position: relative;
   display: flex;
   flex-direction: column;
-  text-align: center;
-  justify-content: center;
   align-items: center;
-  color: var(--ion-color-dark-tint);
-  min-height: 70px;
-  box-sizing: border-box;
-  background-color: var(--ion-color-bg-light-green);
+  justify-content: center;
+  gap: var(--ds-space-2);
+  min-height: var(--ds-tap-min);
+  padding: var(--ds-space-3) var(--ds-space-2);
+  border: var(--ds-border-width) solid var(--ds-border-default);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-bg-surface);
+  color: var(--ds-text-primary);
+  font-family: inherit;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background-color var(--ds-duration-base) var(--ds-ease-standard),
+    border-color var(--ds-duration-base) var(--ds-ease-standard);
+}
+
+.category-card:active {
+  background: var(--ds-bg-subtle);
+}
+
+.category-card:focus-visible {
+  outline: 2px solid var(--ds-border-focus);
+  outline-offset: 2px;
+}
+
+.category-card.is-selected {
+  background: var(--ds-bg-selected);
+  border-color: var(--ds-border-focus);
+  box-shadow: inset 0 0 0 1px var(--ds-border-focus);
+  color: var(--ds-text-brand);
+}
+
+.selected-indicator {
+  position: absolute;
+  top: var(--ds-space-2);
+  right: var(--ds-space-2);
+  display: inline-grid;
+  place-items: center;
+  width: var(--ds-space-5);
+  height: var(--ds-space-5);
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-bg-brand);
+  color: var(--ds-text-on-brand);
+  font-size: var(--ds-type-caption-size);
 }
 
 .card-title {
-  font-size: 14px;
-  font-weight: 500;
+  font-size: var(--ds-type-label-size);
+  line-height: var(--ds-type-label-line);
+  font-weight: var(--ds-type-label-weight);
+  overflow-wrap: anywhere;
 }
 
-.category-icon {
-  width: 32px;
-  height: 32px;
-  margin-bottom: 8px;
-  background-color: var(--ion-color-medium);
-  mask-size: contain;
-  mask-repeat: no-repeat;
-  mask-position: center;
-  -webkit-mask-size: contain;
-  -webkit-mask-repeat: no-repeat;
-  -webkit-mask-position: center;
-  transition: background-color 0.2s ease;
-}
-
-.card-custom-ripple {
-  width: calc(100% - 10px);
-  height: 78px;
-  border-radius: 8px;
-  color: var(--ion-color-secondary-tint);
-  transform: translateX(6px) translateY(6px);
-}
-
-.pressed-card {
-  border: 1px solid var(--ion-color-bg-green-pastel);
-  background: var(--ion-color-bg-green-pastel);
-  color: var(--ion-color-primary);
-}
-
-.pressed-card .category-icon {
-  background-color: var(--ion-color-primary-tint);
+@media (prefers-reduced-motion: reduce) {
+  .category-card {
+    transition: none;
+  }
 }
 </style>

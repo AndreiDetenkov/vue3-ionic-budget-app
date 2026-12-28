@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { IonButton, IonInput, IonLabel, IonSpinner, IonGrid, IonCol, IonRow, loadingController } from '@ionic/vue';
+import { loadingController } from '@ionic/vue';
 import { useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';
 
 import { useToast } from '@/core/composables/useToast';
 import { type FormValues, type CreateTransactionInput, useTransactionStore } from '@/modules/transactions';
-import CategoriesForm from '@/modules/categories/components/CategoriesForm.vue';
+import TransactionForm from './TransactionForm.vue';
 
 const router = useRouter();
 const transactionStore = useTransactionStore();
@@ -19,13 +19,21 @@ const state = ref<FormValues>({
   categoryId: '',
 });
 
-const notValidForm = computed(() => Object.values(state.value).some((item) => !item));
+const notValidForm = computed(() => {
+  const parsedAmount = parseInt(state.value.amount, 10);
+  return (
+    state.value.transaction.trim().length === 0 ||
+    state.value.categoryId.length === 0 ||
+    !Number.isFinite(parsedAmount) ||
+    parsedAmount <= 0
+  );
+});
 
 function createPayload(): CreateTransactionInput {
   const { transaction, categoryId, amount } = state.value;
 
   return {
-    name: transaction,
+    name: transaction.trim(),
     value: parseInt(amount, 10),
     categoryId,
   };
@@ -58,110 +66,14 @@ async function onSubmitFormHandler(): Promise<void> {
 </script>
 
 <template>
-  <form @submit.prevent="onSubmitFormHandler">
-    <ion-grid class="ion-margin-bottom ion-no-padding">
-      <ion-row>
-        <ion-col></ion-col>
-        <ion-col size="6" class="ion-text-center">
-          <ion-label class="amount-label">Enter Amount</ion-label>
-          <ion-input
-            v-model="state.amount"
-            type="number"
-            inputmode="numeric"
-            placeholder="0.00"
-            class="amount-input"
-            data-testid="add-amount-input"
-          />
-        </ion-col>
-        <ion-col></ion-col>
-      </ion-row>
-    </ion-grid>
-
-    <CategoriesForm v-model="state.categoryId" class="ion-margin-bottom" />
-
-    <div class="transaction-name-group">
-      <ion-label class="transaction-name-label">What is this for?</ion-label>
-      <ion-input
-        v-model="state.transaction"
-        autocapitalize="on"
-        placeholder="e.g., Bazaar"
-        :clear-input="true"
-        class="transaction-name-input"
-        data-testid="add-name-input"
-      />
-    </div>
-
-    <ion-button
-      expand="block"
-      type="submit"
-      shape="round"
-      size="large"
-      :disabled="creating"
-      class="submit-btn"
-      data-testid="add-submit-btn"
-    >
-      <ion-spinner name="lines" v-if="creating" />
-      <span v-else>Create transaction</span>
-    </ion-button>
-  </form>
+  <TransactionForm
+    v-model:amount="state.amount"
+    v-model:category-id="state.categoryId"
+    v-model:name="state.transaction"
+    test-id-prefix="add"
+    submit-label="Create transaction"
+    :loading="creating"
+    :submit-disabled="creating"
+    @submit="onSubmitFormHandler"
+  />
 </template>
-
-<style scoped>
-ion-label.amount-label {
-  font-size: 0.8rem;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  display: block;
-  margin-bottom: 0.5rem;
-}
-
-ion-input.amount-input {
-  width: 100%;
-  font-size: 3rem;
-  font-weight: 700;
-  --placeholder-color: var(--ion-color-light-grey);
-  --placeholder-font-weight: 700;
-}
-
-.transaction-name-group {
-  margin-bottom: 1.5rem;
-}
-
-.transaction-name-label {
-  font-size: 1.05rem;
-  font-weight: 700;
-  color: var(--ion-color-dark, #2f2f2f);
-  display: block;
-  margin-bottom: 0.75rem;
-  padding-left: 0.25rem;
-}
-
-ion-input.transaction-name-input {
-  background: var(--ion-color-bg-light-green);
-  border: 1px solid var(--ion-color-light-shade);
-  border-radius: 9999px;
-  overflow: hidden;
-  --padding-start: 1.5rem;
-  --padding-end: 1.5rem;
-  --padding-top: 0.825rem;
-  --padding-bottom: 0.825rem;
-  --placeholder-color: #8e95a2;
-  --placeholder-opacity: 1;
-  --placeholder-font-weight: 400;
-  --highlight-height: 0;
-  --border-width: 0;
-  --border-style: none;
-  min-height: 54px;
-  font-size: 1rem;
-  color: var(--ion-color-dark, #2f2f2f);
-}
-
-.submit-btn {
-  --background: linear-gradient(90deg, rgba(27, 67, 50, 1) 0%, rgba(64, 145, 108, 1) 100%);
-  margin-top: 1rem;
-}
-
-.submit-btn span {
-  font-size: 1rem;
-}
-</style>
