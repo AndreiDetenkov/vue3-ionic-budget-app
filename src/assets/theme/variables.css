@@ -5,12 +5,6 @@
   --ion-font-family: var(--ds-font-family);
   --ion-text-color: var(--ds-text-primary);
   --ion-text-color-rgb: 47, 47, 47;
-  --ion-color-amount: var(--ds-text-on-brand);
-  --ion-color-bg-light-grey: var(--ds-bg-app);
-  --ion-color-bg-light-green: var(--ds-bg-subtle);
-  --ion-color-bg-green-pastel: var(--ds-bg-selected);
-  --ion-color-bg-green-mint: var(--ds-green-200);
-  --ion-color-light-grey: var(--ds-neutral-200);
 
   --ion-color-primary: var(--ds-bg-brand);
   --ion-color-primary-rgb: 27, 67, 50;

@@ -1,11 +1,12 @@
 # Budget App — Design System v2
 
-Дизайн-система для приложения на Ionic 8 + Vue 3. Основана на дизайне v2 (`public/design-v2`) и текущем коде.
+Дизайн-система для приложения на Ionic 8 + Vue 3. Основана на дизайне v2 (`docs/design/v2`) и текущем коде.
 Визуальная версия с мокапами — в артефакте «Budget App Design System».
 
 - Токены: `src/assets/theme/tokens.css` (префикс `--ds-`)
 - Маппинг в Ionic: `src/assets/theme/variables.css` (`--ion-color-*` → `--ds-*`)
-- Компоненты: `src/core/components/ui/` (предлагаемая папка)
+- UI-примитивы: `src/core/components/ui/` (`UiMoney`, `UiCategoryAvatar`, `UiDateDivider`, `UiEmptyState`)
+- Guardrail: `stylelint.config.mjs` (`pnpm lint:css`, подключён в `lint-staged`)
 
 ## 1. Принципы
 
@@ -16,50 +17,56 @@
 3. **Одна строка — один паттерн.** Транзакция выглядит одинаково на главной, в «Все транзакции» и в отчётах.
 4. **Никаких литералов в компонентах.** Только `--ds-*` или `--ion-*` переменные.
 
-## 2. Аудит текущего состояния
+## 2. Статус аудита после P0
 
-**Просмотрено компонентов:** 17 · **Проблем:** 21 · **Оценка:** 58/100
+**Компонентов в `src/`:** 25 `.vue`-файлов · **Legacy-алиасов в `variables.css`:** 0 · **Сырых hex/`rgba()` в `src/**/*.vue`:** 0 · **Guardrail:** `pnpm lint:css` (`stylelint` + `postcss-html` + `stylelint-declaration-strict-value`)
 
-### Покрытие токенами
+### Покрытие токенами (после P0)
 
-| Категория   | Определено                  | Захардкожено в `.vue`                                                                                 |
-|-------------|-----------------------------|-------------------------------------------------------------------------------------------------------|
-| Цвета       | 7 кастомных + палитра Ionic | 5 hex (`#1b4332`, `#3f7a63`, `#8e95a2`, `#2f2f2f`×2) + 4 `rgba()` (градиент продублирован в 2 файлах) |
-| Типографика | только `--ion-font-family`  | 16 разных `font-size` (0.6rem … 3.4rem, плюс `14px`); `Roboto` в `BaseHeader`                         |
-| Радиусы     | нет                         | 5 значений: `8px`, `0.7rem`, `1rem`, `1.6rem`, `9999px`                                               |
-| Отступы     | утилиты Ionic               | смесь `rem`/`px`, магические `translateX(6px)` в ripple                                               |
+| Категория   | Состояние                                                                                                      |
+|-------------|----------------------------------------------------------------------------------------------------------------|
+| Цвета       | Все `.vue`-файлы используют семантические `--ds-*` (или `--ion-*`). Legacy-алиасы `--ion-color-bg-*`, `--ion-color-amount`, `--ion-color-light-grey` удалены из `variables.css`. |
+| Типографика | 9 ролей `--ds-type-*` на шрифте Manrope; `Roboto` в `BaseHeader` убран; `clamp()` с `--ds-*` границами применяется только в `TotalAmountCard.vue`. |
+| Радиусы     | Только `--ds-radius-sm/md/lg/pill` (и `0`).                                                                    |
+| Отступы     | Сетка 4px (`--ds-space-*`, `--ds-gutter`, `--ds-row-gap`, `--ds-section-gap`).                                 |
 
-### Ошибки в теме
+### Исправленные ошибки темы (P0 ✅)
 
-| Проблема                                                                            | Где                      | Исправление                                                                                 |
-|-------------------------------------------------------------------------------------|--------------------------|---------------------------------------------------------------------------------------------|
-| `--ion-color-tertiary-rgb: 0,0,0`, shade `#000`, tint `#1a1a1a` при цвете `#ff9f1c` | `variables.css`          | `255, 159, 28` / `#e08c19` / `#ffa933`                                                      |
-| Заголовок страницы в `Roboto`, всё остальное в Manrope                              | `BaseHeader.vue`         | убрать `font-family`, использовать `--ds-type-title-lg-*`                                   |
-| `tab="categories"` у кнопки Reports                                                 | `TabsPage.vue`           | `tab="reports"`                                                                             |
-| Мятный текст `#d0fde4` на конце градиента `#40916c` — 3.4:1                         | `TotalAmount.vue`        | конец градиента `#2d6a4f` → 5.7:1                                                           |
-| Плейсхолдер суммы `#dadddf` на `#f2f4f4` — 1.2:1                                    | `AddTransactionForm.vue` | `--ds-text-placeholder` (4.4:1) или оставить светлым, но добавить подпись «KGS» и автофокус |
+| Проблема                                                                            | Где                      | Статус |
+|-------------------------------------------------------------------------------------|--------------------------|--------|
+| `--ion-color-tertiary-rgb: 0,0,0`, shade `#000`, tint `#1a1a1a` при цвете `#ff9f1c` | `variables.css`          | ✅ Исправлено (`255, 159, 28` / `#e08c19` / `#ffa933`) |
+| Заголовок страницы в `Roboto`, всё остальное в Manrope                              | `BaseHeader.vue`         | ✅ Исправлено (`--ds-type-title-lg-*`) |
+| `tab="categories"` у кнопки Reports                                                 | `TabsPage.vue`           | ✅ Исправлено (`tab="reports"`) |
+| Мятный текст `#d0fde4` на конце градиента `#40916c` — 3.4:1                         | `TotalAmountCard.vue`    | ✅ Исправлено (конец градиента `--ds-green-700` `#2d6a4f` → 5.7:1) |
+| Плейсхолдер суммы `#dadddf` на `#f2f4f4` — 1.2:1                                    | `TransactionForm.vue`    | ✅ Исправлено (`--ds-text-placeholder`, суффикс «KGS») |
 
-### Консистентность экранов
+### Консистентность экранов (после P0)
 
-| Экран                        | Статус   | Что не так                                                                                                                                |
-|------------------------------|----------|-------------------------------------------------------------------------------------------------------------------------------------------|
-| Transactions                 | v2 ✅    | «View All» выглядит как фильтр-чип; KGS повторяется в каждой строке                                                                       |
-| New transaction              | v2 ✅    | невыбранные плитки выглядят disabled; кнопка «назад» на табе; `0.00`, хотя сумма целая (`parseInt`)                                       |
-| Reports                      | v1 ⚠️    | карточка итога в стиле v1 (обводка), шапка серая при белом контенте, фильтры переносятся на 2 строки, категории не отсортированы по сумме |
-| Transaction List (модалка)   | смесь ⚠️ | плоские строки вместо карточек, формат даты `28.09.2026 Monday` вместо «Сегодня», «Close» — чип                                           |
-| Update transaction (модалка) | v1 ❌    | outline-инпуты и select Material, не похоже на форму добавления                                                                           |
+| Экран / модалка                    | Статус | Что реализовано в P0                                                                                   |
+|------------------------------------|--------|--------------------------------------------------------------------------------------------------------|
+| Transactions (`TransactionsPage`)  | v2 ✅  | `TotalAmountCard`, `TransactionList`, карточные строки `TransactionListItem`, `UiDateDivider`, `UiEmptyState` |
+| New transaction (`AddTransactionPage`) | v2 ✅ | Единая форма `TransactionForm`, доступный `CategoriesForm` (`role="radiogroup"`/`role="radio"`)        |
+| Reports (`ReportsPage`)            | v2 ✅  | `TotalAmountCard`, `ReportFilters` (однострочный pill-трек `role="group"` / `<button aria-pressed>`), сортировка по сумме, полосы доли в `ReportListHeader` |
+| All transactions (`AllTransactionsModal`) | v2 ✅ | Карточные строки `TransactionListItem`, общий `UiDateDivider`, кнопка «Close» в стиле ghost            |
+| Update transaction (`UpdateItemModal`) | v2 ✅ | Переведена на общую форму `TransactionForm` (единый стиль с добавлением)                              |
+| Backup & Sync (`BackupModal`)      | v2 ✅  | Фон `--ds-bg-app`, секции `.backup-section` на `--ds-space-*`, типографика и цвета `--ds-type-*` / `--ds-text-*` |
 
-### Полнота компонентов
+### Компоненты (текущее состояние после P0)
 
-| Компонент               | Состояния                               | Варианты                     | Доступность                | Оценка |
-|-------------------------|-----------------------------------------|------------------------------|----------------------------|--------|
-| TransactionListItem     | ⚠️ нет pressed/skeleton                 | ⚠️ карточка задаётся снаружи | ✅                         | 6/10   |
-| CategoriesForm (плитки) | ⚠️ нет focus                            | ❌                           | ❌ `div @click`, нет role  | 4/10   |
-| TotalAmount             | ❌ нет loading/hidden                   | ❌ дубль в Reports           | ✅                         | 4/10   |
-| Кнопка (submit)         | ⚠️ loading есть, disabled не стилизован | ❌ разный стиль в Add/Update | ✅                         | 5/10   |
-| Текстовое поле          | ⚠️                                      | ❌ два разных стиля          | ⚠️ label не связан с input | 4/10   |
-| Фильтры отчёта          | ✅                                      | ⚠️                           | ⚠️ нет `aria-pressed`      | 6/10   |
-| Empty state             | ❌                                      | ❌                           | ✅                         | 2/10   |
+| Компонент                                | Файл                                                                 | Статус                                                       |
+|------------------------------------------|----------------------------------------------------------------------|--------------------------------------------------------------|
+| `UiMoney`                                | `src/core/components/ui/UiMoney.vue`                                 | ✅ `value`, `size`, `currency`, `tone` (режим `hidden` — P1) |
+| `UiCategoryAvatar`                       | `src/core/components/ui/UiCategoryAvatar.vue`                        | ✅ `icon`, `size`, `tone` (единый для списков, форм и отчётов) |
+| `UiDateDivider`                          | `src/core/components/ui/UiDateDivider.vue`                           | ✅ `date` («Today», «Yesterday», `ddd, D MMM`), `total`, `sticky` |
+| `UiEmptyState`                           | `src/core/components/ui/UiEmptyState.vue`                            | ✅ `title`, `description`, `icon`, `actionLabel` / слот `action` |
+| `BaseHeader`                             | `src/core/components/BaseHeader.vue`                                 | ✅ `--ds-bg-app`, `--ds-type-title-lg-*`, слот `#buttons`, `showSyncIndicator`, `loading` |
+| `TotalAmountCard`                        | `src/core/components/TotalAmountCard.vue`                            | ✅ Общая hero-карта для Transactions и Reports, fluid `clamp()` |
+| `BackupModal`                            | `src/core/components/BackupModal.vue`                                | ✅ Токены DS v2 (`--ds-bg-app`, `--ds-space-*`, `--ds-type-*`, `--ds-text-*`) для бэкапа и облачной синхронизации |
+| `TransactionForm`                        | `src/modules/transactions/components/TransactionForm.vue`            | ✅ Общая форма для `AddTransactionForm` и `UpdateItemModal`  |
+| `CategoriesForm`                         | `src/modules/categories/components/CategoriesForm.vue`               | ✅ `role="radiogroup"`, `<button role="radio">`, стрелки, цвета категорий |
+| `TransactionList` / `TransactionListItem` / `SlideListItem` | `src/modules/transactions/components/`                | ✅ Карточные строки, свайп Edit/Remove (skeleton/Undo — P1)  |
+| `ReportFilters` / `ReportList` / `ReportListHeader` / `ReportListItem` | `src/modules/reports/components/`       | ✅ Однострочный pill-трек (`role="group"`, `aria-pressed`), сортировка по сумме, полоса доли |
+| `TabsPage`                               | `src/views/TabsPage.vue`                                             | ✅ `tab="reports"`, `--ds-bg-selected`, `--ds-type-caption-size` (FAB-кнопка «Добавить» — P1) |
 
 ## 3. Токены
 
@@ -100,7 +107,7 @@
 | caption      | 12 / 600                     | валюта, даты, подписи табов          |
 | overline     | 12 / 600, UPPERCASE, +0.12em | «TODAY», «MONTHLY SPENDING»          |
 
-16 размеров → 9 ролей. Минимальный размер текста — 12px (сейчас подписи табов 9.6px).
+16 размеров → 9 ролей. Минимальный размер текста — 12px (`--ds-type-caption-size`).
 
 ### Отступы, радиусы, тени, движение
 
@@ -214,7 +221,7 @@
 
 ### UiCategoryAvatar
 
-Сейчас продублирован в 3 файлах (`TransactionListItem`, `ReportListHeader`, `CategoriesForm`).
+Единый аватар категории для `TransactionListItem`, `ReportListHeader` и `CategoriesForm`.
 
 | Prop   | Тип                     | По умолчанию | Описание                   |
 |--------|-------------------------|--------------|----------------------------|
@@ -379,36 +386,35 @@
 
 ## 6. Доработки по продукту (приоритеты)
 
-**P0 — починить консистентность (1–2 дня)**
+**P0 — починить консистентность (выполнено ✅)**
 
-1. Подключить `tokens.css`, убрать литералы из `.vue`, починить tertiary и Roboto.
-2. Перевести Reports на v2: hero-итог, сегмент периода, сортировка по сумме, полосы доли.
-3. Модалку Update переделать на форму добавления.
-4. Модалку «Все транзакции» — на карточные строки и общий `UiDateDivider`.
-5. Плитки категорий: `role="radio"`, выраженное выбранное состояние, цвета категорий.
+1. ✅ Подключить `tokens.css`, убрать литералы из `.vue`, починить tertiary и Roboto.
+2. ✅ Перевести Reports и `BackupModal` на v2: hero-итог (`TotalAmountCard`), сегмент периода, сортировка по сумме, полосы доли.
+3. ✅ Модалку Update переделать на общую форму `TransactionForm`.
+4. ✅ Модалку «Все транзакции» — на карточные строки и общий `UiDateDivider`.
+5. ✅ Плитки категорий: `role="radiogroup"` / `role="radio"`, выраженное выбранное состояние, цвета категорий.
+6. ✅ Удалить legacy-алиасы из `variables.css` и закрепить контракт через `stylelint` (`pnpm lint:css` + `lint-staged`).
 
 **P1 — улучшить ежедневное использование**
 
-6. Переключатель месяца в hero (сейчас чип «September 2026» выглядит кнопкой, но не нажимается).
-7. Сравнение с прошлым месяцем в hero.
-8. Режим приватности (глаз из v1).
-9. Центральная кнопка «Добавить» в таб-баре, экран добавления как sheet.
-10. Undo вместо alert при удалении; skeleton-загрузка; empty state.
-11. Сумма за день в разделителях дат; поиск в «Все транзакции».
+7. Переключатель месяца в hero (сейчас чип «September 2026» выглядит кнопкой, но не нажимается).
+8. Сравнение с прошлым месяцем в hero.
+9. Режим приватности (глаз из v1).
+10. Центральная кнопка «Добавить» в таб-баре, экран добавления как sheet.
+11. Undo вместо alert при удалении; skeleton-загрузка.
+12. Сумма за день в разделителях дат; поиск в «Все транзакции».
 
 **P2 — развитие**
 
-12. Лимиты по категориям (бюджет месяца + прогресс-бар в отчётах).
-13. Тёмная тема (черновик токенов уже в `tokens.css`).
-14. Подсказки названий по истории («Kulikov», «Globus»).
-15. Локализация RU/KY/EN — сейчас интерфейс на английском, даты через dayjs уже поддерживают локали.
+13. Лимиты по категориям (бюджет месяца + прогресс-бар в отчётах).
+14. Тёмная тема (черновик токенов уже в `tokens.css`).
+15. Подсказки названий по истории («Kulikov», «Globus»).
+16. Локализация RU/KY/EN — сейчас интерфейс на английском, даты через dayjs уже поддерживают локали.
 
-## 7. Миграция
+## 7. Миграция (P0 завершён ✅)
 
-1. `tokens.css` подключён в `variables.css`, старые переменные (`--ion-color-bg-light-grey` и др.) оставлены алиасами —
-   ничего не ломается.
-2. Создать `src/core/components/ui/` с `UiMoney`, `UiCategoryAvatar` — заменить дубли.
-3. По одному экрану: Transactions → Add → Reports → модалки. После каждого — `pnpm typecheck && pnpm lint`.
-4. Когда в `.vue` не останется ссылок на старые алиасы — удалить их из `variables.css`.
-5. Добавить ESLint/stylelint-правило на hex в `<style>` компонентов (например, `stylelint-declaration-strict-value` для
-   `color`, `background`, `border-radius`, `font-size`).
+1. ✅ `tokens.css` подключён в `variables.css`.
+2. ✅ Созданы примитивы `src/core/components/ui/` (`UiMoney`, `UiCategoryAvatar`, `UiDateDivider`, `UiEmptyState`), дубли заменены.
+3. ✅ Все экраны и модалки переведены на DS v2: Transactions → Add/Update (`TransactionForm`, `CategoriesForm`) → Reports → `AllTransactionsModal` → `BackupModal`.
+4. ✅ Legacy-алиасы (`--ion-color-bg-*`, `--ion-color-amount`, `--ion-color-light-grey`) удалены из `src/assets/theme/variables.css`.
+5. ✅ Настроен `stylelint` (`stylelint.config.mjs`, `postcss-html`, `stylelint-declaration-strict-value` для `color`, `background`, `background-color`, `border-color`, `border-radius`, `font-size`, `font-family`), добавлен скрипт `pnpm lint:css` и хук в `lint-staged`.
