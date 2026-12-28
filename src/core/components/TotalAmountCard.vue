@@ -27,12 +27,12 @@ const {
 <template>
   <ion-card class="ion-no-margin" :aria-busy="loading" data-testid="total-amount-card">
     <ion-card-header>
-      <ion-card-subtitle>{{ subtitle }}</ion-card-subtitle>
+      <ion-card-subtitle data-testid="total-amount-subtitle">{{ subtitle }}</ion-card-subtitle>
       <ion-card-title>
         <ion-skeleton-text v-if="loading" animated class="amount-skeleton" data-testid="total-amount-skeleton" />
         <template v-else>
           <span class="amount" :data-testid="amountTestId">{{ amount }}</span>
-          <span class="currency">&nbsp;KGS</span>
+          <span class="currency" data-testid="total-amount-currency">&nbsp;KGS</span>
         </template>
       </ion-card-title>
     </ion-card-header>

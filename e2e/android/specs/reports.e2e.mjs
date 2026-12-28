@@ -33,25 +33,92 @@ export async function run(ctx) {
 
   for (const filter of filters) {
     const expectedPeriod = expected[filter.key];
+    await cdp.eval(`(() => {
+      const page = document.querySelector('ion-tabs ion-router-outlet > .ion-page:not(.ion-page-hidden)');
+      window.__reportsLoadingObserved = null;
+      if (window.__reportsLoadingObserver) {
+        window.__reportsLoadingObserver.disconnect();
+      }
+      if (!page) return;
+      const checkLoading = () => {
+        const progressBar = page.querySelector('[data-testid="header-progress-bar"]');
+        const card = page.querySelector('[data-testid="total-amount-card"]');
+        const amountSkeleton = page.querySelector('[data-testid="total-amount-skeleton"]');
+        const amountValue = page.querySelector('[data-testid="reports-total-amount"]');
+        const listSkeleton = page.querySelector('[data-testid="reports-loading"]');
+        const emptyState = page.querySelector('[data-testid="reports-empty"]');
+        if (amountSkeleton && listSkeleton) {
+          const amountRect = amountSkeleton.getBoundingClientRect();
+          const listRect = listSkeleton.getBoundingClientRect();
+          window.__reportsLoadingObserved = {
+            hasProgressBar: Boolean(progressBar),
+            cardAriaBusy: card?.getAttribute('aria-busy') ?? null,
+            amountSkeletonVisible: amountRect.width > 0 && amountRect.height > 0,
+            amountHidden: !amountValue,
+            listSkeletonVisible: listRect.width > 0 && listRect.height > 0,
+            listAriaBusy: listSkeleton.getAttribute('aria-busy'),
+            skeletonCardCount: listSkeleton.children.length,
+            emptyHidden: !emptyState,
+          };
+          window.__reportsLoadingObserver?.disconnect();
+        }
+      };
+      const observer = new MutationObserver(checkLoading);
+      observer.observe(page, { childList: true, subtree: true, attributes: true });
+      window.__reportsLoadingObserver = observer;
+    })()`);
+
     await cdp.click(`[data-testid="report-filter-${filter.key}"]`);
 
     await cdp.waitFor(
       `(() => {
         const page = document.querySelector('ion-tabs ion-router-outlet > .ion-page:not(.ion-page-hidden)');
-        if (!page || page.querySelector('ion-progress-bar')) return false;
+        if (!page || page.querySelector('[data-testid="header-progress-bar"]')) return false;
+        if (page.querySelector('[data-testid="total-amount-skeleton"]') || page.querySelector('[data-testid="reports-loading"]')) return false;
         const amt = page.querySelector('[data-testid="reports-total-amount"]');
         return amt && (amt.textContent ?? '').trim() === ${JSON.stringify(expectedPeriod.totalAmount)};
       })()`,
       { timeoutMs: 10000, label: `Reports total for ${filter.label} === ${expectedPeriod.totalAmount}` },
     );
 
+    const loadingObserved = await cdp.eval(`(() => {
+      window.__reportsLoadingObserver?.disconnect();
+      window.__reportsLoadingObserver = null;
+      return window.__reportsLoadingObserved;
+    })()`);
+    assert.ok(loadingObserved, `Expected loading skeleton state to render when selecting "${filter.label}"`);
+    assert.equal(loadingObserved.hasProgressBar, true, `Header progress bar should show while loading ${filter.label}`);
+    assert.equal(
+      loadingObserved.cardAriaBusy,
+      'true',
+      `TotalAmountCard should set aria-busy="true" while loading ${filter.label}`,
+    );
+    assert.equal(
+      loadingObserved.amountSkeletonVisible,
+      true,
+      `Amount skeleton should have visible bounds while loading ${filter.label}`,
+    );
+    assert.equal(loadingObserved.amountHidden, true, `Stale amount should be hidden while loading ${filter.label}`);
+    assert.equal(
+      loadingObserved.listSkeletonVisible,
+      true,
+      `ReportListSkeleton should have visible bounds while loading ${filter.label}`,
+    );
+    assert.equal(
+      loadingObserved.listAriaBusy,
+      'true',
+      `ReportListSkeleton should set aria-busy="true" for ${filter.label}`,
+    );
+    assert.equal(loadingObserved.skeletonCardCount, 3, `ReportListSkeleton should render 3 cards for ${filter.label}`);
+    assert.equal(loadingObserved.emptyHidden, true, `UiEmptyState should not flash while loading ${filter.label}`);
+
     const totalCard = await cdp.eval(`(() => {
       const page = document.querySelector('ion-tabs ion-router-outlet > .ion-page:not(.ion-page-hidden)');
       const amountEl = page?.querySelector('[data-testid="reports-total-amount"]');
-      const card = amountEl?.closest('ion-card');
+      const card = page?.querySelector('[data-testid="total-amount-card"]');
       const title = card?.querySelector('ion-card-title');
-      const currencyEl = card?.querySelector('.currency');
-      if (!card || !title || !currencyEl) return null;
+      const currencyEl = card?.querySelector('[data-testid="total-amount-currency"]');
+      if (!card || !title || !currencyEl || !amountEl) return null;
       const rect = card.getBoundingClientRect();
       const titleRect = title.getBoundingClientRect();
       const amountRect = amountEl.getBoundingClientRect();
@@ -59,11 +126,12 @@ export async function run(ctx) {
       const style = window.getComputedStyle(card);
       return {
         visible: rect.width > 0 && rect.height > 0 && style.visibility !== 'hidden' && style.display !== 'none',
+        ariaBusy: card.getAttribute('aria-busy'),
         hasGradient: style.backgroundImage.includes('linear-gradient'),
-        subtitle: (card.querySelector('ion-card-subtitle')?.textContent ?? '').trim(),
+        subtitle: (card.querySelector('[data-testid="total-amount-subtitle"]')?.textContent ?? '').trim(),
         amount: (amountEl.textContent ?? '').trim(),
         currency: (currencyEl.textContent ?? '').trim(),
-        periodLabel: (card.querySelector('ion-card-content ion-chip')?.textContent ?? '').trim(),
+        periodLabel: (card.querySelector('[data-testid="total-amount-period"]')?.textContent ?? '').trim(),
         singleLine: amountRect.right <= currencyRect.left + 2 && Math.abs(amountRect.bottom - currencyRect.bottom) < 12,
         fitsInTitle: currencyRect.right <= titleRect.right + 1,
       };
@@ -71,6 +139,11 @@ export async function run(ctx) {
 
     assert.ok(totalCard, `TotalAmountCard not found on ReportsPage for ${filter.label}`);
     assert.equal(totalCard.visible, true, `TotalAmountCard should be visible for ${filter.label}`);
+    assert.equal(
+      totalCard.ariaBusy,
+      'false',
+      `TotalAmountCard should reset aria-busy="false" after loading ${filter.label}`,
+    );
     assert.equal(totalCard.hasGradient, true, `TotalAmountCard should render gradient background for ${filter.label}`);
     assert.equal(
       totalCard.singleLine,

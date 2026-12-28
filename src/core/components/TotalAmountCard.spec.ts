@@ -13,9 +13,9 @@ describe('TotalAmountCard.vue', () => {
       },
     });
 
-    expect(wrapper.find('ion-card-subtitle').text()).toBe('monthly spending');
+    expect(wrapper.find('[data-testid="total-amount-subtitle"]').text()).toBe('monthly spending');
     expect(wrapper.find('[data-testid="reports-total-amount"]').text()).toBe('12 500');
-    expect(wrapper.find('.currency').text()).toContain('KGS');
+    expect(wrapper.find('[data-testid="total-amount-currency"]').text()).toContain('KGS');
     expect(wrapper.find('[data-testid="total-amount-period"]').text()).toBe('October 2026');
     expect(wrapper.find('[data-testid="total-amount-skeleton"]').exists()).toBe(false);
     expect(wrapper.find('[data-testid="total-amount-card"]').attributes('aria-busy')).toBe('false');
@@ -35,7 +35,7 @@ describe('TotalAmountCard.vue', () => {
     expect(wrapper.find('[data-testid="total-amount-card"]').attributes('aria-busy')).toBe('true');
     expect(wrapper.find('[data-testid="total-amount-skeleton"]').exists()).toBe(true);
     expect(wrapper.find('[data-testid="reports-total-amount"]').exists()).toBe(false);
-    expect(wrapper.find('ion-card-subtitle').text()).toBe('yearly spending');
+    expect(wrapper.find('[data-testid="total-amount-subtitle"]').text()).toBe('yearly spending');
     expect(wrapper.find('[data-testid="total-amount-period"]').text()).toBe('2026');
 
     await wrapper.setProps({ loading: false, amount: '45 000' });
