@@ -1,25 +1,49 @@
 <script setup lang="ts">
-import { IonCard, IonCardContent, IonCardHeader, IonCardSubtitle, IonCardTitle, IonChip } from '@ionic/vue';
+import {
+  IonCard,
+  IonCardContent,
+  IonCardHeader,
+  IonCardSubtitle,
+  IonCardTitle,
+  IonChip,
+  IonSkeletonText,
+} from '@ionic/vue';
 
-defineProps<{
+const {
+  amount,
+  subtitle,
+  periodLabel,
+  amountTestId,
+  loading = false,
+} = defineProps<{
   amount: string;
   subtitle: string;
   periodLabel: string;
   amountTestId?: string;
+  loading?: boolean;
 }>();
 </script>
 
 <template>
-  <ion-card class="ion-no-margin">
+  <ion-card class="ion-no-margin" :aria-busy="loading" data-testid="total-amount-card">
     <ion-card-header>
-      <ion-card-subtitle>{{ subtitle }}</ion-card-subtitle>
+      <ion-card-subtitle data-testid="total-amount-subtitle">{{ subtitle }}</ion-card-subtitle>
       <ion-card-title>
-        <span class="amount" :data-testid="amountTestId">{{ amount }}</span>
-        <span class="currency">&nbsp;KGS</span>
+        <ion-skeleton-text
+          v-if="loading"
+          animated
+          aria-hidden="true"
+          class="amount-skeleton"
+          data-testid="total-amount-skeleton"
+        />
+        <template v-else>
+          <span class="amount" :data-testid="amountTestId">{{ amount }}</span>
+          <span class="currency" data-testid="total-amount-currency">&nbsp;KGS</span>
+        </template>
       </ion-card-title>
     </ion-card-header>
     <ion-card-content>
-      <ion-chip>
+      <ion-chip data-testid="total-amount-period">
         {{ periodLabel }}
       </ion-chip>
     </ion-card-content>
@@ -68,6 +92,22 @@ ion-card-title .currency {
   flex-shrink: 0;
 }
 
+.amount-skeleton {
+  width: 60%;
+  height: calc(clamp(var(--ds-type-title-size), 11vw, var(--ds-type-display-size)) * var(--ds-type-display-line));
+  margin: 0;
+  border-radius: var(--ds-radius-sm);
+  --background: var(--ds-bg-on-brand);
+  --background-rgb: var(--ds-bg-on-brand-rgb);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .amount-skeleton {
+    animation: none;
+    background: var(--ds-bg-on-brand);
+  }
+}
+
 @supports (font-size: 1cqi) {
   ion-card-title .amount {
     font-size: clamp(var(--ds-type-title-size), 15cqi, var(--ds-type-display-size));
@@ -75,6 +115,10 @@ ion-card-title .currency {
 
   ion-card-title .currency {
     font-size: clamp(var(--ds-type-label-size), 6.5cqi, var(--ds-type-title-size));
+  }
+
+  .amount-skeleton {
+    height: calc(clamp(var(--ds-type-title-size), 15cqi, var(--ds-type-display-size)) * var(--ds-type-display-line));
   }
 }
 

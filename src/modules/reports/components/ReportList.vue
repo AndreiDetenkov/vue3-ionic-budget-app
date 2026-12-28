@@ -6,12 +6,14 @@ import { type CategoryReport } from '@/modules/reports';
 import UiEmptyState from '@/core/components/ui/UiEmptyState.vue';
 import ReportListItem from '@/modules/reports/components/ReportListItem.vue';
 import ReportListHeader from '@/modules/reports/components/ReportListHeader.vue';
+import ReportListSkeleton from '@/modules/reports/components/ReportListSkeleton.vue';
 
-const props = defineProps<{
+const { reports, loading = false } = defineProps<{
   reports: CategoryReport[];
+  loading?: boolean;
 }>();
 
-const totalValue = computed(() => props.reports.reduce((sum, report) => sum + report.value, 0));
+const totalValue = computed(() => reports.reduce((sum, report) => sum + report.value, 0));
 
 const getShare = (value: number): number => (totalValue.value > 0 ? (value / totalValue.value) * 100 : 0);
 </script>
@@ -20,7 +22,9 @@ const getShare = (value: number): number => (totalValue.value > 0 ? (value / tot
   <section class="report-list">
     <h2 class="report-list__heading">Spend breakdown</h2>
 
-    <ion-accordion-group v-if="reports.length" class="report-list__group">
+    <ReportListSkeleton v-if="loading" />
+
+    <ion-accordion-group v-else-if="reports.length" class="report-list__group">
       <ion-accordion
         v-for="report in reports"
         :key="report.name"

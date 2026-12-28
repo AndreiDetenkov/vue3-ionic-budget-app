@@ -54,7 +54,8 @@
   --ds-bg-selected: var(--ds-green-100); /* selected tile, active tab, avatar */
   --ds-bg-brand: var(--ds-green-900);
   --ds-bg-brand-gradient: linear-gradient(90deg, var(--ds-green-900) 0%, var(--ds-green-700) 100%);
-  --ds-bg-on-brand: rgba(208, 253, 228, 0.14); /* chip on hero card */
+  --ds-bg-on-brand-rgb: 208, 253, 228;
+  --ds-bg-on-brand: rgba(var(--ds-bg-on-brand-rgb), 0.14); /* chip on hero card */
   --ds-bg-danger-subtle: var(--ds-red-50);
 
   /* Text */
