@@ -46,11 +46,12 @@ onIonViewWillEnter(() => {
           :amount="reportStore.totalAmount"
           :subtitle="periodMeta.subtitle"
           :period-label="periodLabel"
+          :loading="reportStore.isLoading"
           amount-test-id="reports-total-amount"
         />
       </div>
       <ReportFilters />
-      <ReportList :reports="reportStore.reportList" />
+      <ReportList :reports="reportStore.reportList" :loading="reportStore.isLoading" />
     </ion-content>
   </ion-page>
 </template>

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
-import { createInMemoryStorage, setStorage, type Category } from '@/core/storage';
+import { createInMemoryStorage, setStorage, type Category, type DateRange, type Transaction } from '@/core/storage';
 import TotalAmountCard from '@/core/components/TotalAmountCard.vue';
 import UiCategoryAvatar from '@/core/components/ui/UiCategoryAvatar.vue';
 import UiEmptyState from '@/core/components/ui/UiEmptyState.vue';
@@ -210,5 +210,77 @@ describe('ReportsPage.vue', () => {
 
     expect(wrapper.findAll('ion-accordion')).toHaveLength(0);
     expect(wrapper.findComponent(UiEmptyState).exists()).toBe(true);
+  });
+
+  it('shows loading skeletons in TotalAmountCard and ReportList during initial fetch and period switch without flashing empty state', async () => {
+    const baseStorage = createInMemoryStorage({
+      categories: [foodCategory],
+      transactions: [
+        {
+          id: 'tx-cur-month',
+          name: 'Coffee',
+          value: 450,
+          createdAt: '2026-10-10T10:00:00.000Z',
+          categoryId: foodCategory.id,
+          category: foodCategory,
+        },
+      ],
+    });
+
+    const pendingResolvers: Array<() => void> = [];
+    setStorage({
+      ...baseStorage,
+      getTransactionsByRange: vi.fn((range: DateRange) => {
+        return new Promise<Transaction[]>((resolve) => {
+          pendingResolvers.push(async () => {
+            resolve(await baseStorage.getTransactionsByRange(range));
+          });
+        });
+      }),
+    });
+
+    const wrapper = mount(ReportsPage);
+
+    // 1. Initial load: loading skeletons visible, empty state NOT flashed
+    ionViewWillEnterCallback?.();
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.find('[data-testid="header-progress-bar"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="total-amount-skeleton"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="reports-total-amount"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="reports-loading"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="reports-loading"]').attributes('aria-busy')).toBe('true');
+    expect(wrapper.find('[data-testid="reports-empty"]').exists()).toBe(false);
+
+    // Resolve initial load
+    pendingResolvers.shift()?.();
+    await flushPromises();
+
+    expect(wrapper.find('[data-testid="header-progress-bar"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="total-amount-skeleton"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="reports-loading"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="reports-total-amount"]').text()).toBe('450');
+    expect(wrapper.findAll('[data-testid^="report-accordion-"]')).toHaveLength(1);
+
+    // 2. Switch period: stale amount and accordions replaced by loading skeletons
+    await wrapper.find('[data-testid="report-filter-lastYear"]').trigger('click');
+
+    expect(wrapper.find('[data-testid="header-progress-bar"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="total-amount-skeleton"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="reports-total-amount"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="reports-loading"]').exists()).toBe(true);
+    expect(wrapper.findAll('[data-testid^="report-accordion-"]')).toHaveLength(0);
+    expect(wrapper.find('[data-testid="reports-empty"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="total-amount-period"]').text()).toBe('2025');
+
+    // Resolve period switch (no expenses in lastYear -> empty state)
+    pendingResolvers.shift()?.();
+    await flushPromises();
+
+    expect(wrapper.find('[data-testid="header-progress-bar"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="total-amount-skeleton"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="reports-loading"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="reports-total-amount"]').text()).toBe('0');
+    expect(wrapper.find('[data-testid="reports-empty"]').exists()).toBe(true);
   });
 });
