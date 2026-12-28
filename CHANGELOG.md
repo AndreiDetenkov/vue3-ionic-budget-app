@@ -1,6 +1,51 @@
 # Changelog
 
 
+## v1.5.0
+
+[compare changes](https://github.com/AndreiDetenkov/vue3-ionic-budget-app/compare/v1.4.0...v1.5.0)
+
+### 🚀 Enhancements
+
+- **theme:** Alias variables to DS v2 tokens and migrate BaseHeader and TabsPage ([620fc5a](https://github.com/AndreiDetenkov/vue3-ionic-budget-app/commit/620fc5a))
+- **ui:** Migrate TotalAmountCard to DS v2 tokens with fluid single-line scaling ([8110a64](https://github.com/AndreiDetenkov/vue3-ionic-budget-app/commit/8110a64))
+- **ui:** Add UiMoney and UiCategoryAvatar primitives ([6dfb6b3](https://github.com/AndreiDetenkov/vue3-ionic-budget-app/commit/6dfb6b3))
+- **ui:** Add UiDateDivider and UiEmptyState primitives ([11f6426](https://github.com/AndreiDetenkov/vue3-ionic-budget-app/commit/11f6426))
+- **transactions:** Migrate TransactionsPage, TransactionList, and AllTransactionsModal to DS v2 ([a0cd505](https://github.com/AndreiDetenkov/vue3-ionic-budget-app/commit/a0cd505))
+- **categories:** Migrate CategoriesForm to DS v2 with radiogroup a11y ([8325c0f](https://github.com/AndreiDetenkov/vue3-ionic-budget-app/commit/8325c0f))
+- **transactions:** Migrate Add/Update forms to DS v2 and update E2E ([a3c13f4](https://github.com/AndreiDetenkov/vue3-ionic-budget-app/commit/a3c13f4))
+- **reports:** Migrate ReportsPage and BackupModal to DS v2 ([e5c1c9e](https://github.com/AndreiDetenkov/vue3-ionic-budget-app/commit/e5c1c9e))
+- **reports:** Show loading skeletons while fetching report period ([b8bf88f](https://github.com/AndreiDetenkov/vue3-ionic-budget-app/commit/b8bf88f))
+
+### 🩹 Fixes
+
+- **ui:** Keep total amount card value on a single line ([f8946a2](https://github.com/AndreiDetenkov/vue3-ionic-budget-app/commit/f8946a2))
+- **ui:** Increase fluid font scale in TotalAmountCard for medium screens ([ea4a819](https://github.com/AndreiDetenkov/vue3-ionic-budget-app/commit/ea4a819))
+- **reports:** Harden reportStore grouping and clean up review findings ([558a759](https://github.com/AndreiDetenkov/vue3-ionic-budget-app/commit/558a759))
+- **reports:** Address review findings for skeleton motion, tokens, layout, and E2E ([5f2bf70](https://github.com/AndreiDetenkov/vue3-ionic-budget-app/commit/5f2bf70))
+
+### 💅 Refactors
+
+- **reports:** Extract ReportListSkeleton, add TotalAmountCard testids, verify loading in Android E2E ([9a0fdd4](https://github.com/AndreiDetenkov/vue3-ionic-budget-app/commit/9a0fdd4))
+
+### 📖 Documentation
+
+- **sdlc:** Require data-testid selectors in unit and E2E tests ([36f4075](https://github.com/AndreiDetenkov/vue3-ionic-budget-app/commit/36f4075))
+- **sdlc:** Require parallel fresh-context review agents in REVIEW phase ([e0e5416](https://github.com/AndreiDetenkov/vue3-ionic-budget-app/commit/e0e5416))
+
+### 🏡 Chore
+
+- **ds:** Remove legacy CSS aliases, add stylelint guardrail, update docs ([19a4087](https://github.com/AndreiDetenkov/vue3-ionic-budget-app/commit/19a4087))
+- **native:** Bump Android versionCode to 6 and versionName/MARKETING_VERSION to 1.5.0 ([d1a1d25](https://github.com/AndreiDetenkov/vue3-ionic-budget-app/commit/d1a1d25))
+
+### ✅ Tests
+
+- **reports:** Use data-testid selectors in report tests and E2E ([9d83049](https://github.com/AndreiDetenkov/vue3-ionic-budget-app/commit/9d83049))
+
+### ❤️ Contributors
+
+- Andrei.detenkov <a.detenkov@gmail.com>
+
 ## v1.4.0
 
 [compare changes](https://github.com/AndreiDetenkov/vue3-ionic-budget-app/compare/v1.3.1...v1.4.0)
