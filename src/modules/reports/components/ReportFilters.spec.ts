@@ -69,16 +69,16 @@ describe('ReportFilters.vue', () => {
     const wrapper = mount(ReportFilters);
     const buttons = wrapper.findAll('button');
 
-    // Click "Last month" (index 2)
-    await buttons[2].trigger('click');
+    // Click "Last month"
+    await wrapper.find('[data-testid="report-filter-lastMonth"]').trigger('click');
     await flushPromises();
 
     expect(reportStore.selectedPeriod).toBe('lastMonth');
     expect(reportStore.totalAmount).toBe('900');
     expect(buttons.map((btn) => btn.attributes('aria-pressed'))).toEqual(['false', 'false', 'true', 'false']);
 
-    // Click "Last year" (index 0)
-    await buttons[0].trigger('click');
+    // Click "Last year"
+    await wrapper.find('[data-testid="report-filter-lastYear"]').trigger('click');
     await flushPromises();
 
     expect(reportStore.selectedPeriod).toBe('lastYear');

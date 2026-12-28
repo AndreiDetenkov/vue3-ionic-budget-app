@@ -146,7 +146,7 @@ async function runAction(action: Exclude<BusyAction, null>, task: () => Promise<
 async function handleFileSelected(event: Event): Promise<void> {
   const input = event.target as HTMLInputElement;
   const file = input.files?.[0];
-  if (!file) {
+  if (!file || !model.value) {
     return;
   }
 

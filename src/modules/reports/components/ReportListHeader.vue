@@ -27,7 +27,7 @@ const clampedShare = computed(() => (Number.isFinite(share) ? Math.min(100, Math
           <span class="title" data-testid="report-header-title">{{ name }}</span>
           <div class="report-header__values">
             <span class="report-header__share" data-testid="report-header-share">{{ clampedShare }}%</span>
-            <UiMoney :value="value" size="md" class="amount" data-testid="report-header-amount" />
+            <UiMoney :value="value" size="md" data-testid="report-header-amount" />
           </div>
         </div>
 

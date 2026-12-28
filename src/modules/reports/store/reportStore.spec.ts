@@ -326,4 +326,35 @@ describe('useReportStore', () => {
 
     expect(store.totalAmount).toBe('900');
   });
+
+  it('safely aggregates categories whose id matches Object.prototype keys', async () => {
+    const protoCategory: Category = { id: 'toString', title: 'Custom', icon: 'other' };
+    setStorage(
+      createInMemoryStorage({
+        categories: [protoCategory],
+        transactions: [
+          {
+            id: 'tx-proto',
+            name: 'Prototype edge case',
+            value: 300,
+            createdAt: '2026-10-10T12:00:00.000Z',
+            categoryId: protoCategory.id,
+            category: protoCategory,
+          },
+        ],
+      }),
+    );
+
+    const store = useReportStore();
+    await store.refreshReports();
+
+    expect(store.reportList).toEqual([
+      {
+        name: 'Custom',
+        value: 300,
+        icon: 'other',
+        transactions: [expect.objectContaining({ id: 'tx-proto', value: 300 })],
+      },
+    ]);
+  });
 });

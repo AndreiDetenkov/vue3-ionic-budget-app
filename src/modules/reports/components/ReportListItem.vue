@@ -15,7 +15,7 @@ defineProps<{ item: ItemProp }>();
       <span class="title" data-testid="report-item-title">{{ item.name }}</span>
 
       <div class="report-item__meta">
-        <UiMoney :value="item.value" size="sm" :currency="false" class="amount" data-testid="report-item-amount" />
+        <UiMoney :value="item.value" size="sm" :currency="false" data-testid="report-item-amount" />
         <span class="date">{{ formatDate(item.createdAt) }}</span>
       </div>
     </div>

@@ -19,16 +19,20 @@ export const useReportStore = defineStore('reportStore', () => {
   let latestRequestId = 0;
 
   const reportList = computed<CategoryReport[]>(() => {
-    const groups: Record<string, CategoryReport> = {};
+    const groups = new Map<string, CategoryReport>();
 
     for (const transaction of transactions.value) {
       const { id, title, icon } = transaction.category;
-      groups[id] ??= { name: title, value: 0, icon: icon ?? '', transactions: [] };
-      groups[id].value += transaction.value;
-      groups[id].transactions.push(transaction);
+      let group = groups.get(id);
+      if (!group) {
+        group = { name: title, value: 0, icon: icon ?? '', transactions: [] };
+        groups.set(id, group);
+      }
+      group.value += transaction.value;
+      group.transactions.push(transaction);
     }
 
-    return Object.values(groups).sort((a, b) => b.value - a.value);
+    return Array.from(groups.values()).sort((a, b) => b.value - a.value);
   });
 
   const totalAmount = computed<string>(() => {
