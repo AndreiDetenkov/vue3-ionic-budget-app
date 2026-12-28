@@ -18,22 +18,23 @@ const clampedShare = computed(() => (Number.isFinite(share) ? Math.min(100, Math
 </script>
 
 <template>
-  <ion-item slot="header" lines="none" class="report-header">
+  <ion-item slot="header" lines="none" class="report-header" data-testid="report-header">
     <div class="report-header__row">
       <UiCategoryAvatar :icon="icon" size="sm" />
 
       <div class="report-header__body">
         <div class="report-header__top">
-          <span class="title">{{ name }}</span>
+          <span class="title" data-testid="report-header-title">{{ name }}</span>
           <div class="report-header__values">
-            <span class="report-header__share">{{ clampedShare }}%</span>
-            <UiMoney :value="value" size="md" class="amount" />
+            <span class="report-header__share" data-testid="report-header-share">{{ clampedShare }}%</span>
+            <UiMoney :value="value" size="md" class="amount" data-testid="report-header-amount" />
           </div>
         </div>
 
         <div
           class="report-header__bar"
           role="progressbar"
+          data-testid="report-header-progress"
           :aria-valuenow="clampedShare"
           aria-valuemin="0"
           aria-valuemax="100"

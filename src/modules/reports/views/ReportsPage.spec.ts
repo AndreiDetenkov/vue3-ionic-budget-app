@@ -189,18 +189,20 @@ describe('ReportsPage.vue', () => {
       'report-accordion-sport',
     ]);
 
-    const foodHeader = accordions[0].find('ion-item[slot="header"]');
+    const foodHeader = accordions[0].find('[data-testid="report-header"]');
     expect(foodHeader.findComponent(UiCategoryAvatar).props('size')).toBe('sm');
-    expect(foodHeader.find('.title').text()).toBe('Food');
-    expect(foodHeader.find('.amount .ui-money__value').text()).toBe('750');
-    expect(foodHeader.find('.amount .ui-money__currency').text()).toBe('KGS');
-    expect(foodHeader.find('.report-header__share').text()).toBe('75%');
-    expect(foodHeader.find('[role="progressbar"]').attributes('aria-valuenow')).toBe('75');
+    expect(foodHeader.find('[data-testid="report-header-title"]').text()).toBe('Food');
+    expect(foodHeader.find('[data-testid="report-header-amount"] [data-testid="ui-money-value"]').text()).toBe('750');
+    expect(foodHeader.find('[data-testid="report-header-amount"] [data-testid="ui-money-currency"]').text()).toBe(
+      'KGS',
+    );
+    expect(foodHeader.find('[data-testid="report-header-share"]').text()).toBe('75%');
+    expect(foodHeader.find('[data-testid="report-header-progress"]').attributes('aria-valuenow')).toBe('75');
 
-    const foodItem = accordions[0].find('div[slot="content"] ion-item');
-    expect(foodItem.find('.title').text()).toBe('Groceries');
+    const foodItem = accordions[0].find('[data-testid="report-item"]');
+    expect(foodItem.find('[data-testid="report-item-title"]').text()).toBe('Groceries');
     expect(foodItem.findComponent(UiMoney).props('currency')).toBe(false);
-    expect(foodItem.find('.amount').text().trim()).toBe('750');
+    expect(foodItem.find('[data-testid="report-item-amount"]').text().trim()).toBe('750');
 
     // Switch to a period with no transactions -> UiEmptyState
     await wrapper.find('[data-testid="report-filter-lastYear"]').trigger('click');

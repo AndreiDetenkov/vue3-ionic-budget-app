@@ -10,12 +10,12 @@ defineProps<{ item: ItemProp }>();
 </script>
 
 <template>
-  <ion-item class="report-item">
+  <ion-item class="report-item" data-testid="report-item">
     <div class="report-item__row">
-      <span class="title">{{ item.name }}</span>
+      <span class="title" data-testid="report-item-title">{{ item.name }}</span>
 
       <div class="report-item__meta">
-        <UiMoney :value="item.value" size="sm" :currency="false" class="amount" />
+        <UiMoney :value="item.value" size="sm" :currency="false" class="amount" data-testid="report-item-amount" />
         <span class="date">{{ formatDate(item.createdAt) }}</span>
       </div>
     </div>
