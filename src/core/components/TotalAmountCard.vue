@@ -1,13 +1,5 @@
 <script setup lang="ts">
-import {
-  IonCard,
-  IonCardContent,
-  IonCardHeader,
-  IonCardSubtitle,
-  IonCardTitle,
-  IonChip,
-  IonSkeletonText,
-} from '@ionic/vue';
+import { IonCard, IonCardHeader, IonCardSubtitle, IonCardTitle, IonSkeletonText } from '@ionic/vue';
 
 const {
   amount,
@@ -41,12 +33,8 @@ const {
           <span class="currency" data-testid="total-amount-currency">&nbsp;KGS</span>
         </template>
       </ion-card-title>
+      <p class="period-label" data-testid="total-amount-period">{{ periodLabel }}</p>
     </ion-card-header>
-    <ion-card-content>
-      <ion-chip data-testid="total-amount-period">
-        {{ periodLabel }}
-      </ion-chip>
-    </ion-card-content>
   </ion-card>
 </template>
 
@@ -58,6 +46,10 @@ ion-card {
   padding: var(--ds-space-2) var(--ds-space-4) var(--ds-space-2) var(--ds-space-5);
   margin-bottom: var(--ds-space-4);
   display: flex;
+  flex-direction: column;
+}
+
+ion-card-header {
   flex-direction: column;
 }
 
@@ -122,12 +114,11 @@ ion-card-title .currency {
   }
 }
 
-ion-chip {
-  font-size: var(--ds-type-body-size);
-  --color: var(--ds-text-on-brand);
-  --background: var(--ds-bg-on-brand);
-  pointer-events: none;
-  padding: var(--ds-space-2) var(--ds-space-5);
-  letter-spacing: var(--ds-type-overline-tracking);
+.period-label {
+  margin: var(--ds-space-2) 0 0;
+  font-size: var(--ds-type-label-size);
+  line-height: var(--ds-type-label-line);
+  font-weight: var(--ds-type-label-weight);
+  color: var(--ds-text-on-brand-muted);
 }
 </style>

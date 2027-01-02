@@ -3,7 +3,7 @@ import { mount } from '@vue/test-utils';
 import TotalAmountCard from './TotalAmountCard.vue';
 
 describe('TotalAmountCard.vue', () => {
-  it('renders subtitle, formatted amount with KGS suffix, period chip, and optional amount test id', () => {
+  it('renders subtitle, formatted amount with KGS suffix, period label, and optional amount test id', () => {
     const wrapper = mount(TotalAmountCard, {
       props: {
         amount: '12 500',
@@ -16,6 +16,7 @@ describe('TotalAmountCard.vue', () => {
     expect(wrapper.find('[data-testid="total-amount-subtitle"]').text()).toBe('monthly spending');
     expect(wrapper.find('[data-testid="reports-total-amount"]').text()).toBe('12 500');
     expect(wrapper.find('[data-testid="total-amount-currency"]').text()).toContain('KGS');
+    expect(wrapper.find('ion-chip').exists()).toBe(false);
     expect(wrapper.find('[data-testid="total-amount-period"]').text()).toBe('October 2026');
     expect(wrapper.find('[data-testid="total-amount-skeleton"]').exists()).toBe(false);
     expect(wrapper.find('[data-testid="total-amount-card"]').attributes('aria-busy')).toBe('false');
@@ -38,6 +39,7 @@ describe('TotalAmountCard.vue', () => {
     expect(wrapper.find('[data-testid="reports-total-amount"]').exists()).toBe(false);
     expect(wrapper.find('[data-testid="total-amount-currency"]').exists()).toBe(false);
     expect(wrapper.find('[data-testid="total-amount-subtitle"]').text()).toBe('yearly spending');
+    expect(wrapper.find('ion-chip').exists()).toBe(false);
     expect(wrapper.find('[data-testid="total-amount-period"]').text()).toBe('2026');
 
     await wrapper.setProps({ loading: false, amount: '45 000' });

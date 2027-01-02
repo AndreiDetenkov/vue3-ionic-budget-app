@@ -152,7 +152,8 @@ export async function run(ctx) {
       subtitle: (card.querySelector('ion-card-subtitle')?.textContent ?? '').trim(),
       amount: (amountEl.textContent ?? '').trim(),
       currency: (card.querySelector('.currency')?.textContent ?? '').trim(),
-      periodLabel: (card.querySelector('ion-card-content ion-chip')?.textContent ?? '').trim(),
+      periodLabel: (card.querySelector('[data-testid="total-amount-period"]')?.textContent ?? '').trim(),
+      hasPeriodChip: Boolean(card.querySelector('ion-chip')),
     };
   })()`);
   assert.ok(txTotalCard, 'TotalAmountCard not found on TransactionsPage');
@@ -162,6 +163,7 @@ export async function run(ctx) {
   assert.equal(txTotalCard.amount, '1 500');
   assert.equal(txTotalCard.currency, 'KGS');
   assert.equal(txTotalCard.periodLabel, expectedMonthMeta.periodLabel);
+  assert.equal(txTotalCard.hasPeriodChip, false, 'TotalAmountCard should not render an ion-chip on TransactionsPage');
 
   // Validation on Add tab
   await cdp.click('[data-testid="tab-add"]');

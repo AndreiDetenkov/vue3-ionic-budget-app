@@ -147,6 +147,7 @@ export async function run(ctx) {
         amount: (amountEl.textContent ?? '').trim(),
         currency: (currencyEl.textContent ?? '').trim(),
         periodLabel: (card.querySelector('[data-testid="total-amount-period"]')?.textContent ?? '').trim(),
+        hasPeriodChip: Boolean(card.querySelector('ion-chip')),
         singleLine: amountRect.right <= currencyRect.left + 2 && Math.abs(amountRect.bottom - currencyRect.bottom) < 12,
         fitsInTitle: currencyRect.right <= titleRect.right + 1,
       };
@@ -184,8 +185,9 @@ export async function run(ctx) {
     assert.equal(
       totalCard.periodLabel,
       expectedPeriod.periodLabel,
-      `Mismatch in TotalAmountCard period chip for ${filter.label}`,
+      `Mismatch in TotalAmountCard period label for ${filter.label}`,
     );
+    assert.equal(totalCard.hasPeriodChip, false, `TotalAmountCard should not render an ion-chip for ${filter.label}`);
 
     const renderedGroups = await cdp.eval(`
       Array.from(document.querySelectorAll('ion-tabs ion-router-outlet > .ion-page:not(.ion-page-hidden) ion-accordion')).map((acc) => {
