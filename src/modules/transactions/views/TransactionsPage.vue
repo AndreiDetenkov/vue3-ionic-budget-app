@@ -15,6 +15,7 @@ import BaseHeader from '@/core/components/BaseHeader.vue';
 import TotalAmountCard from '@/core/components/TotalAmountCard.vue';
 import UiEmptyState from '@/core/components/ui/UiEmptyState.vue';
 import TransactionList from '@/modules/transactions/components/TransactionList.vue';
+import TransactionListSkeleton from '@/modules/transactions/components/TransactionListSkeleton.vue';
 
 const router = useRouter();
 const categoryStore = useCategoryStore();
@@ -27,7 +28,9 @@ const formattedTotal = computed<string>(() => formatAmount(transactionStore.tota
 const currentMonthLabel = computed<string>(() => formatDate(undefined, 'MMMM YYYY'));
 
 onIonViewWillEnter(() => {
-  if (!transactions.value.length) getTransactionsByRange('month');
+  if (!transactions.value.length && !transactionStore.pendingRemovalIds.size) {
+    getTransactionsByRange('month');
+  }
 });
 
 const reloadStores = () =>
@@ -76,14 +79,16 @@ const handleBackupRestored = async () => {
     <ion-content fullscreen class="ion-padding" data-testid="transactions-content">
       <BaseRefresher :on-refresh="refreshContent" />
 
-      <template v-if="transactions.length">
+      <template v-if="loading || transactions.length">
         <TotalAmountCard
           :amount="formattedTotal"
           subtitle="monthly spending"
           :period-label="currentMonthLabel"
+          :loading="loading"
           amount-test-id="transactions-total-amount"
         />
-        <TransactionList />
+        <TransactionListSkeleton v-if="!transactions.length" />
+        <TransactionList v-else />
       </template>
       <UiEmptyState
         v-else

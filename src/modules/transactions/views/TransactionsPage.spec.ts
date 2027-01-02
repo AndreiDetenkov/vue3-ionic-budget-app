@@ -6,7 +6,9 @@ import {
   setFirebaseCloud,
   setStorage,
   type Category,
+  type DateRange,
   type FirebaseCloudController,
+  type Transaction,
 } from '@/core/storage';
 import { formatDate } from '@/core/utils/dates';
 import AllTransactionsModal from '@/modules/transactions/components/AllTransactionsModal.vue';
@@ -386,5 +388,114 @@ describe('TransactionsPage.vue', () => {
     expect(useCategoryStore().categories).toHaveLength(1);
     expect(useTransactionStore().transactions.map((t) => t.name)).toEqual(['Local Bread']);
     expect(useReportStore().reportList.map((r) => r.name)).toEqual(['Food']);
+  });
+
+  it('shows loading skeletons on initial load without flashing UiEmptyState and switches to empty state when resolved empty', async () => {
+    const baseStorage = createInMemoryStorage({
+      categories: [foodCategory],
+      transactions: [],
+    });
+
+    let resolveFetch!: () => void;
+    setStorage({
+      ...baseStorage,
+      getTransactionsByRange: vi.fn(
+        (range: DateRange) =>
+          new Promise<Transaction[]>((resolve) => {
+            resolveFetch = async () => resolve(await baseStorage.getTransactionsByRange(range));
+          }),
+      ),
+    });
+
+    const wrapper = mount(TransactionsPage, {
+      global: {
+        stubs: {
+          IonModal: IonModalStub,
+        },
+      },
+    });
+
+    ionViewWillEnterCallback?.();
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.find('[data-testid="header-progress-bar"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="total-amount-skeleton"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="transactions-total-amount"]').exists()).toBe(false);
+    const skeleton = wrapper.find('[data-testid="transactions-loading"]');
+    expect(skeleton.exists()).toBe(true);
+    expect(skeleton.attributes('role')).toBe('status');
+    expect(skeleton.attributes('aria-busy')).toBe('true');
+    expect(wrapper.findAll('[data-testid="transactions-loading-card"]')).toHaveLength(4);
+    expect(wrapper.find('[data-testid="transactions-empty"]').exists()).toBe(false);
+
+    resolveFetch();
+    await flushPromises();
+
+    expect(wrapper.find('[data-testid="header-progress-bar"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="total-amount-skeleton"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="transactions-loading"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="transactions-empty"]').exists()).toBe(true);
+  });
+
+  it('shows TotalAmountCard skeleton while keeping TransactionList visible during refresh when transactions exist', async () => {
+    const baseStorage = createInMemoryStorage({
+      categories: [foodCategory],
+      transactions: [
+        {
+          id: 'tx-1',
+          name: 'Coffee',
+          value: 250,
+          createdAt: '2026-10-15T10:00:00.000Z',
+          categoryId: foodCategory.id,
+          category: foodCategory,
+        },
+      ],
+    });
+
+    const pendingResolvers: Array<() => void> = [];
+    let shouldDefer = false;
+    setStorage({
+      ...baseStorage,
+      getTransactionsByRange: vi.fn((range: DateRange) => {
+        if (!shouldDefer) {
+          return baseStorage.getTransactionsByRange(range);
+        }
+        return new Promise<Transaction[]>((resolve) => {
+          pendingResolvers.push(async () => resolve(await baseStorage.getTransactionsByRange(range)));
+        });
+      }),
+    });
+
+    const wrapper = mount(TransactionsPage, {
+      global: {
+        stubs: {
+          IonModal: IonModalStub,
+        },
+      },
+    });
+
+    ionViewWillEnterCallback?.();
+    await flushPromises();
+
+    expect(wrapper.find('[data-testid="transactions-total-amount"]').text()).toBe('250');
+    expect(wrapper.findComponent(TransactionList).exists()).toBe(true);
+
+    shouldDefer = true;
+    const refresher = wrapper.findComponent(BaseRefresher);
+    const completeMock = vi.fn();
+    await refresher.find('ion-refresher').trigger('ionRefresh', { detail: { complete: completeMock } });
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.find('[data-testid="total-amount-skeleton"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="transactions-loading"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="transactions-empty"]').exists()).toBe(false);
+    expect(wrapper.findComponent(TransactionList).exists()).toBe(true);
+
+    pendingResolvers.splice(0).forEach((resolve) => resolve());
+    await flushPromises();
+
+    expect(wrapper.find('[data-testid="total-amount-skeleton"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="transactions-total-amount"]').text()).toBe('250');
+    expect(completeMock).toHaveBeenCalledTimes(1);
   });
 });

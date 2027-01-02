@@ -1,14 +1,6 @@
 <script setup lang="ts">
 import { ComponentPublicInstance, useTemplateRef } from 'vue';
-import {
-  IonItemSliding,
-  IonItemOptions,
-  IonItemOption,
-  IonIcon,
-  IonLabel,
-  alertController,
-  modalController,
-} from '@ionic/vue';
+import { IonItemSliding, IonItemOptions, IonItemOption, IonIcon, IonLabel, modalController } from '@ionic/vue';
 import { useToast } from '@/core/composables/useToast';
 import { pencil, trash } from 'ionicons/icons';
 import { useTransactionStore } from '@/modules/transactions';
@@ -22,38 +14,36 @@ const { transaction } = defineProps<{
 
 const store = useTransactionStore();
 const itemSliding = useTemplateRef<ComponentPublicInstance>('item-sliding');
-const { showErrorToast } = useToast();
+const { showErrorToast, showUndoToast } = useToast();
 
 function closeSlidingItems() {
-  itemSliding.value?.$el.close();
-}
-
-async function alertHandler() {
-  const alert = await alertController.create({
-    subHeader: 'Submit your action',
-    message: `${transaction.name} will be removed.`,
-    buttons: [
-      {
-        text: 'Cancel',
-        role: 'cancel',
-        handler: closeSlidingItems,
-      },
-      {
-        text: 'Remove',
-        role: 'confirm',
-        handler: () => onRemoveHandler(),
-      },
-    ],
-  });
-
-  await alert.present();
+  itemSliding.value?.$el?.close?.();
 }
 
 async function onRemoveHandler() {
-  const { success } = await store.removeTransaction(transaction.id);
+  const transactionId = transaction.id;
   closeSlidingItems();
+  if (!store.stageTransactionRemoval(transactionId)) {
+    return;
+  }
+
+  let role: string | undefined;
+  try {
+    const toast = await showUndoToast('Transaction deleted');
+    ({ role } = await toast.onDidDismiss());
+  } catch {
+    store.undoTransactionRemoval(transactionId);
+    return;
+  }
+
+  if (role === 'cancel') {
+    store.undoTransactionRemoval(transactionId);
+    return;
+  }
+
+  const { success } = await store.commitTransactionRemoval(transactionId);
   if (!success) {
-    await showErrorToast('Oops...Something went wrong');
+    await showErrorToast('Could not delete transaction. Please try again.');
   }
 }
 
@@ -84,7 +74,7 @@ async function openUpdateTransactionModal() {
     <transaction-list-item :transaction="transaction" />
 
     <ion-item-options side="end">
-      <ion-item-option class="option-remove" data-testid="transaction-remove-option" @click.stop="alertHandler">
+      <ion-item-option class="option-remove" data-testid="transaction-remove-option" @click.stop="onRemoveHandler">
         <ion-icon slot="start" :icon="trash"></ion-icon>
         <ion-label>Remove</ion-label>
       </ion-item-option>

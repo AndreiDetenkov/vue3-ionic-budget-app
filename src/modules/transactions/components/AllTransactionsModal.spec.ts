@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
-import { IonList, alertController, modalController } from '@ionic/vue';
+import { IonList, modalController } from '@ionic/vue';
 import { createInMemoryStorage, setStorage, type Category, type Transaction } from '@/core/storage';
 import { useTransactionStore } from '@/modules/transactions';
 import { useReportStore } from '@/modules/reports';
@@ -10,10 +10,13 @@ import UiDateDivider from '@/core/components/ui/UiDateDivider.vue';
 import SlideListItem from './SlideTransaction/SlideListItem.vue';
 import UpdateItemModal from './SlideTransaction/UpdateItemModal.vue';
 
+const showUndoToastMock = vi.fn();
+
 vi.mock('@/core/composables/useToast', () => ({
   useToast: () => ({
     showErrorToast: vi.fn(),
     showSuccessToast: vi.fn(),
+    showUndoToast: showUndoToastMock,
   }),
 }));
 
@@ -154,19 +157,71 @@ describe('AllTransactionsModal.vue', () => {
     expect(reportStore.totalAmount).toBe('1 000');
   });
 
-  it('confirms and removes an older transaction from the modal and reactively updates list, total, and reports', async () => {
+  it('stages removal with undo toast and restores transaction on Undo without deleting from storage', async () => {
+    const storage = createInMemoryStorage({
+      categories: [foodCategory, transportCategory],
+      transactions: seedTransactions(),
+    });
+    const removeSpy = vi.spyOn(storage, 'removeTransaction');
+    setStorage(storage);
+
+    const store = useTransactionStore();
+    await store.getTransactionsByRange('month');
+
+    let resolveDismiss!: (detail: { role?: string }) => void;
+    showUndoToastMock.mockResolvedValueOnce({
+      onDidDismiss: () =>
+        new Promise<{ role?: string }>((resolve) => {
+          resolveDismiss = resolve;
+        }),
+    });
+
+    const wrapper = mount(AllTransactionsModal, {
+      props: {
+        modelValue: true,
+      },
+      global: {
+        stubs: {
+          IonModal: IonModalStub,
+        },
+      },
+    });
+
+    const olderSlideItem = wrapper
+      .findAllComponents(SlideListItem)
+      .find((item) => item.props('transaction').id === 'tx-older');
+    expect(olderSlideItem).toBeDefined();
+
+    await olderSlideItem!.find('[data-testid="transaction-remove-option"]').trigger('click');
+    await flushPromises();
+
+    expect(showUndoToastMock).toHaveBeenCalledWith('Transaction deleted');
+    expect(wrapper.findAllComponents(SlideListItem)).toHaveLength(1);
+    expect(wrapper.text()).not.toContain('Old Train Ticket');
+    expect(wrapper.text()).not.toContain('Sat, 3 Oct');
+    expect(store.total).toBe(250);
+
+    resolveDismiss({ role: 'cancel' });
+    await flushPromises();
+
+    expect(wrapper.findAllComponents(SlideListItem)).toHaveLength(2);
+    expect(wrapper.text()).toContain('Old Train Ticket');
+    expect(wrapper.text()).toContain('Sat, 3 Oct');
+    expect(store.total).toBe(750);
+    expect(removeSpy).not.toHaveBeenCalled();
+  });
+
+  it('commits removal of an older transaction after undo toast expires and updates list, total, and reports', async () => {
     const store = useTransactionStore();
     const reportStore = useReportStore();
     await store.getTransactionsByRange('month');
 
-    let confirmHandler: (() => Promise<void>) | undefined;
-    const presentAlertMock = vi.fn().mockResolvedValue(undefined);
-    vi.spyOn(alertController, 'create').mockImplementation(async (options: any) => {
-      const removeBtn = options.buttons.find((btn: any) => btn.role === 'confirm');
-      confirmHandler = removeBtn?.handler;
-      return {
-        present: presentAlertMock,
-      } as any;
+    let resolveDismiss!: (detail: { role?: string }) => void;
+    showUndoToastMock.mockResolvedValueOnce({
+      onDidDismiss: () =>
+        new Promise<{ role?: string }>((resolve) => {
+          resolveDismiss = resolve;
+        }),
     });
 
     const wrapper = mount(AllTransactionsModal, {
@@ -187,10 +242,10 @@ describe('AllTransactionsModal.vue', () => {
     await olderSlideItem!.find('[data-testid="transaction-remove-option"]').trigger('click');
     await flushPromises();
 
-    expect(presentAlertMock).toHaveBeenCalledTimes(1);
-    expect(confirmHandler).toBeDefined();
+    expect(showUndoToastMock).toHaveBeenCalledWith('Transaction deleted');
+    expect(wrapper.findAllComponents(SlideListItem)).toHaveLength(1);
 
-    await confirmHandler!();
+    resolveDismiss({ role: 'timeout' });
     await flushPromises();
 
     expect(wrapper.findAllComponents(SlideListItem)).toHaveLength(1);
@@ -199,7 +254,6 @@ describe('AllTransactionsModal.vue', () => {
     expect(store.total).toBe(250);
     expect(wrapper.emitted('update:modelValue')).toBeUndefined();
 
-    await reportStore.refreshReports();
     expect(reportStore.totalAmount).toBe('250');
     expect(reportStore.reportList.map((r) => r.name)).toEqual(['Food']);
   });
