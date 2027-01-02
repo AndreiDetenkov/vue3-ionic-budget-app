@@ -7,6 +7,99 @@ export const name = 'Full Transaction CRUD, AllTransactionsModal, pull-to-refres
 export async function run(ctx) {
   const { device } = ctx;
   const deviceClock = device.getDeviceDate();
+
+  // Verify home skeleton loading state on fresh empty launch before seeding
+  const initialCdp = ctx.cdp;
+  await initialCdp.waitFor(
+    `Boolean(document.querySelector('[data-testid="transactions-empty"]') && !document.querySelector('[data-testid="transactions-loading"]'))`,
+    { timeoutMs: 10000, label: 'initial empty TransactionsPage state to settle' },
+  );
+  let homeLoadingObserved;
+  try {
+    await initialCdp.eval(`(() => {
+      const page = document.querySelector('ion-tabs ion-router-outlet > .ion-page:not(.ion-page-hidden)');
+      window.__homeLoadingObserved = null;
+      window.__homeRefreshed = false;
+      window.__homeLoadingObserver?.disconnect();
+      if (!page) return;
+      const refresher = page.querySelector('[data-testid="transactions-content"] ion-refresher');
+      if (!refresher) throw new Error('Active ion-refresher not found on empty TransactionsPage');
+      refresher.addEventListener('ionRefresh', () => { window.__homeRefreshed = true; }, { once: true });
+      const checkLoading = () => {
+        const progressBar = page.querySelector('[data-testid="header-progress-bar"]');
+        const card = page.querySelector('[data-testid="total-amount-card"]');
+        const amountSkeleton = page.querySelector('[data-testid="total-amount-skeleton"]');
+        const listSkeleton = page.querySelector('[data-testid="transactions-loading"]');
+        const emptyState = page.querySelector('[data-testid="transactions-empty"]');
+        if (amountSkeleton && listSkeleton) {
+          const amountRect = amountSkeleton.getBoundingClientRect();
+          const listRect = listSkeleton.getBoundingClientRect();
+          const snapshot = {
+            hasProgressBar: Boolean(progressBar),
+            cardAriaBusy: card?.getAttribute('aria-busy') ?? null,
+            amountSkeletonVisible: amountRect.width > 0 && amountRect.height > 0,
+            amountRect: { width: amountRect.width, height: amountRect.height },
+            listSkeletonVisible: listRect.width > 0 && listRect.height > 0,
+            listRect: { width: listRect.width, height: listRect.height },
+            listRole: listSkeleton.getAttribute('role'),
+            listAriaBusy: listSkeleton.getAttribute('aria-busy'),
+            skeletonCardCount: listSkeleton.querySelectorAll('[data-testid="transactions-loading-card"]').length,
+            emptyHidden: !emptyState,
+          };
+          window.__homeLoadingObserved = snapshot;
+          if (snapshot.amountSkeletonVisible && snapshot.listSkeletonVisible) {
+            window.__homeLoadingObserver?.disconnect();
+          } else {
+            Promise.resolve().then(checkLoading);
+          }
+        }
+      };
+      const observer = new MutationObserver(checkLoading);
+      observer.observe(page, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+      window.__homeLoadingObserver = observer;
+    })()`);
+
+    const initialContentBox = await initialCdp.getScreenBounds('[data-testid="transactions-content"]');
+    device.swipe(
+      initialContentBox.cx,
+      Math.round(initialContentBox.top + initialContentBox.height * 0.3),
+      initialContentBox.cx,
+      Math.round(initialContentBox.top + initialContentBox.height * 0.85),
+      500,
+    );
+    await initialCdp.waitFor('window.__homeRefreshed === true', {
+      timeoutMs: 10000,
+      label: 'empty home BaseRefresher ionRefresh event',
+    });
+    await initialCdp.waitFor(
+      `(() => {
+        const r = document.querySelector('[data-testid="transactions-content"] ion-refresher');
+        const settled = Boolean(r && !r.classList.contains('refresher-refreshing') && !r.classList.contains('refresher-completing'));
+        return settled && Boolean(document.querySelector('[data-testid="transactions-empty"]')) && !document.querySelector('[data-testid="transactions-loading"]');
+      })()`,
+      { timeoutMs: 10000, label: 'empty home pull-to-refresh completion' },
+    );
+    homeLoadingObserved = await initialCdp.eval('window.__homeLoadingObserved');
+  } finally {
+    await initialCdp.eval(`(() => {
+      window.__homeLoadingObserver?.disconnect();
+      window.__homeLoadingObserver = null;
+    })()`);
+  }
+  assert.ok(homeLoadingObserved, 'Expected skeleton loading state on TransactionsPage during refresh when empty');
+  assert.equal(homeLoadingObserved.hasProgressBar, true, 'Header progress bar should show while loading home');
+  assert.equal(homeLoadingObserved.cardAriaBusy, 'true', 'TotalAmountCard should set aria-busy="true" while loading');
+  assert.equal(
+    homeLoadingObserved.amountSkeletonVisible,
+    true,
+    `Amount skeleton should be visible while loading: ${JSON.stringify(homeLoadingObserved)}`,
+  );
+  assert.equal(homeLoadingObserved.listSkeletonVisible, true, 'TransactionListSkeleton should be visible');
+  assert.equal(homeLoadingObserved.listRole, 'status', 'TransactionListSkeleton should have role="status"');
+  assert.equal(homeLoadingObserved.listAriaBusy, 'true', 'TransactionListSkeleton should set aria-busy="true"');
+  assert.equal(homeLoadingObserved.skeletonCardCount, 4, 'TransactionListSkeleton should render 4 cards');
+  assert.equal(homeLoadingObserved.emptyHidden, true, 'UiEmptyState should not flash while loading');
+
   const seedTs = deviceClock.date.toISOString();
   const olderDate = new Date(deviceClock.date);
   if (olderDate.getUTCDate() > 2) {
@@ -168,11 +261,12 @@ export async function run(ctx) {
   );
   await cdp.waitForText('[data-testid="all-transactions-modal"].show-modal .title', 'E2E Older Edited');
 
-  // Swipe right-to-left -> Remove older transaction inside AllTransactionsModal
+  // Swipe right-to-left -> Remove older transaction inside AllTransactionsModal (Undo toast)
   const modalDeleteBox = await cdp.getScreenBounds(
     '[data-testid="all-transactions-modal"].show-modal [data-testid="transaction-slide-item"]',
     'E2E Older Edited',
   );
+  await cdp.clearToasts();
   device.swipe(
     modalDeleteBox.right - Math.round(modalDeleteBox.width * 0.15),
     modalDeleteBox.cy,
@@ -183,17 +277,28 @@ export async function run(ctx) {
   await cdp.click(
     '[data-testid="all-transactions-modal"].show-modal [data-testid="transaction-slide-item"].item-sliding-active-options-end [data-testid="transaction-remove-option"]',
   );
-  await cdp.waitForText('ion-alert', /E2E Older Edited will be removed/);
-  await cdp.clickText('ion-alert button', 'Remove');
   await cdp.waitFor(
     `!Array.from(document.querySelectorAll('[data-testid="all-transactions-modal"].show-modal [data-testid="transaction-slide-item"] .title')).some((el) => (el.textContent ?? '').trim() === 'E2E Older Edited')`,
-    { label: 'E2E Older Edited removal from AllTransactionsModal' },
+    { label: 'E2E Older Edited optimistic removal from AllTransactionsModal' },
   );
+  const hasAlertAfterModalRemove = await cdp.eval(`Boolean(document.querySelector('ion-alert'))`);
+  assert.equal(hasAlertAfterModalRemove, false, 'Delete inside AllTransactionsModal must not open ion-alert');
+  await cdp.waitForToast({ text: 'Transaction deleted' });
+  await cdp.waitFor(`!document.querySelector('ion-toast.ds-toast-undo')`, {
+    timeoutMs: 10000,
+    label: 'Undo toast auto-dismiss after modal removal',
+  });
   await cdp.waitFor(`Boolean(document.querySelector('[data-testid="all-transactions-modal"].show-modal'))`, {
     label: 'AllTransactionsModal remains open after removal',
   });
 
-  const afterModalDeleteStorage = await cdp.readStorageState();
+  let afterModalDeleteStorage;
+  for (let i = 0; i < 20; i += 1) {
+    afterModalDeleteStorage = await cdp.readStorageState();
+    const rec = afterModalDeleteStorage.snapshot.transactions.find((t) => t.id === 'e2e-tx-seed-older');
+    if (rec?.deletedAt) break;
+    await new Promise((r) => setTimeout(r, 150));
+  }
   const deletedOlderRecord = afterModalDeleteStorage.snapshot.transactions.find((t) => t.id === 'e2e-tx-seed-older');
   assert.ok(deletedOlderRecord, 'Removed older transaction should still exist in IndexedDB snapshot');
   assert.ok(deletedOlderRecord.deletedAt, 'Removed older transaction should have non-null deletedAt tombstone');
@@ -233,8 +338,71 @@ export async function run(ctx) {
   );
   await cdp.waitForText('[data-testid="transactions-total-amount"]', '3 500');
 
-  // Swipe right-to-left -> Remove -> Confirm -> Tombstone in IDB
+  // Swipe right-to-left -> Remove -> Undo restores transaction with no tombstone
+  const undoDeleteBox = await cdp.getScreenBounds('[data-testid="transaction-slide-item"]', 'E2E Dinner');
+  await cdp.clearToasts();
+  device.swipe(
+    undoDeleteBox.right - Math.round(undoDeleteBox.width * 0.15),
+    undoDeleteBox.cy,
+    undoDeleteBox.left + Math.round(undoDeleteBox.width * 0.15),
+    undoDeleteBox.cy,
+    300,
+  );
+  await cdp.click(
+    '[data-testid="transaction-slide-item"].item-sliding-active-options-end [data-testid="transaction-remove-option"]',
+  );
+  const hasAlertOnRemove = await cdp.eval(`Boolean(document.querySelector('ion-alert'))`);
+  assert.equal(hasAlertOnRemove, false, 'Delete on main list must not open ion-alert');
+
+  await cdp.waitFor(
+    `!Array.from(document.querySelectorAll('[data-testid="transaction-slide-item"] .title')).some((el) => (el.textContent ?? '').trim() === 'E2E Dinner')`,
+    { label: 'E2E Dinner optimistic removal before undo' },
+  );
+  await cdp.waitForText('[data-testid="transactions-total-amount"]', '1 000');
+
+  const undoToastInfo = await cdp.waitFor(
+    `(() => {
+      const toast = document.querySelector('ion-toast.ds-toast-undo');
+      if (!toast?.shadowRoot) return null;
+      const btn = toast.shadowRoot.querySelector('[data-testid="toast-undo-btn"], .toast-button-cancel');
+      if (!btn) return null;
+      const rect = btn.getBoundingClientRect();
+      const msg = (toast.shadowRoot.querySelector('.toast-message')?.textContent ?? toast.message ?? '').trim();
+      if (rect.width <= 0 || rect.height <= 0) return null;
+      return { message: msg, buttonHeight: rect.height, buttonText: (btn.textContent ?? '').trim() };
+    })()`,
+    { timeoutMs: 5000, label: 'Undo toast and button metrics' },
+  );
+  assert.ok(undoToastInfo.message.includes('Transaction deleted'), 'Undo toast message mismatch');
+  assert.equal(undoToastInfo.buttonText, 'Undo', 'Undo toast button label mismatch');
+  assert.ok(
+    undoToastInfo.buttonHeight >= 44,
+    `Expected Undo button height >= 44px, got ${undoToastInfo.buttonHeight}px`,
+  );
+
+  await cdp.eval(`(() => {
+    const toast = document.querySelector('ion-toast.ds-toast-undo');
+    const btn = toast?.shadowRoot?.querySelector('[data-testid="toast-undo-btn"], .toast-button-cancel');
+    if (!btn) throw new Error('Undo button not found');
+    btn.click();
+    return true;
+  })()`);
+
+  await cdp.waitForText('[data-testid="transaction-slide-item"] .title', 'E2E Dinner');
+  await cdp.waitForText('[data-testid="transactions-total-amount"]', '3 500');
+  await cdp.waitFor(`!document.querySelector('ion-toast.ds-toast-undo')`, {
+    timeoutMs: 5000,
+    label: 'Undo toast dismissal after Undo click',
+  });
+
+  const afterUndoStorage = await cdp.readStorageState();
+  const restoredRecord = afterUndoStorage.snapshot.transactions.find((t) => t.name === 'E2E Dinner');
+  assert.ok(restoredRecord, 'Undone transaction should still exist in IndexedDB snapshot');
+  assert.equal(restoredRecord.deletedAt, null, 'Undone transaction must not have a deletedAt tombstone');
+
+  // Swipe right-to-left -> Remove -> wait for toast auto-dismiss -> Tombstone in IDB
   const deleteBox = await cdp.getScreenBounds('[data-testid="transaction-slide-item"]', 'E2E Dinner');
+  await cdp.clearToasts();
   device.swipe(
     deleteBox.right - Math.round(deleteBox.width * 0.15),
     deleteBox.cy,
@@ -245,16 +413,25 @@ export async function run(ctx) {
   await cdp.click(
     '[data-testid="transaction-slide-item"].item-sliding-active-options-end [data-testid="transaction-remove-option"]',
   );
-  await cdp.waitForText('ion-alert', /E2E Dinner will be removed/);
-  await cdp.clickText('ion-alert button', 'Remove');
 
   await cdp.waitFor(
     `!Array.from(document.querySelectorAll('[data-testid="transaction-slide-item"] .title')).some((el) => (el.textContent ?? '').trim() === 'E2E Dinner')`,
     { label: 'E2E Dinner removal from list' },
   );
   await cdp.waitForText('[data-testid="transactions-total-amount"]', '1 000');
+  await cdp.waitForToast({ text: 'Transaction deleted' });
+  await cdp.waitFor(`!document.querySelector('ion-toast.ds-toast-undo')`, {
+    timeoutMs: 10000,
+    label: 'Undo toast auto-dismiss after final delete',
+  });
 
-  const afterDeleteStorage = await cdp.readStorageState();
+  let afterDeleteStorage;
+  for (let i = 0; i < 20; i += 1) {
+    afterDeleteStorage = await cdp.readStorageState();
+    const rec = afterDeleteStorage.snapshot.transactions.find((t) => t.name === 'E2E Dinner');
+    if (rec?.deletedAt) break;
+    await new Promise((r) => setTimeout(r, 150));
+  }
   const deletedRecord = afterDeleteStorage.snapshot.transactions.find((t) => t.name === 'E2E Dinner');
   assert.ok(deletedRecord, 'Deleted transaction should still exist in IndexedDB snapshot');
   assert.ok(deletedRecord.deletedAt, 'Deleted transaction should have non-null deletedAt tombstone');

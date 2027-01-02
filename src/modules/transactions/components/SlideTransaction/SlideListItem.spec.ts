@@ -1,18 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount, flushPromises } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
-import { alertController, modalController } from '@ionic/vue';
+import { modalController } from '@ionic/vue';
 import { createInMemoryStorage, setStorage, type Category, type Transaction } from '@/core/storage';
 import { useTransactionStore } from '@/modules/transactions';
 import SlideListItem from './SlideListItem.vue';
 import UpdateItemModal from './UpdateItemModal.vue';
 
 const showErrorToastMock = vi.fn();
+const showUndoToastMock = vi.fn();
 
 vi.mock('@/core/composables/useToast', () => ({
   useToast: () => ({
     showErrorToast: showErrorToastMock,
     showSuccessToast: vi.fn(),
+    showUndoToast: showUndoToastMock,
   }),
 }));
 
@@ -26,6 +28,16 @@ const sampleTransaction: Transaction = {
   categoryId: foodCategory.id,
   category: foodCategory,
 };
+
+function createUndoToastHandle() {
+  let resolveDismiss!: (detail: { role?: string }) => void;
+  const dismissPromise = new Promise<{ role?: string }>((resolve) => {
+    resolveDismiss = resolve;
+  });
+  const onDidDismiss = vi.fn(() => dismissPromise);
+  showUndoToastMock.mockResolvedValueOnce({ onDidDismiss });
+  return { resolveDismiss, onDidDismiss };
+}
 
 describe('SlideListItem.vue', () => {
   beforeEach(() => {
@@ -57,8 +69,7 @@ describe('SlideListItem.vue', () => {
       },
     });
 
-    const editOption = wrapper.find('ion-item-option');
-    await editOption.trigger('click');
+    await wrapper.find('[data-testid="transaction-edit-option"]').trigger('click');
     await flushPromises();
 
     expect(createModalSpy).toHaveBeenCalledWith({
@@ -70,20 +81,12 @@ describe('SlideListItem.vue', () => {
     expect(presentMock).toHaveBeenCalled();
   });
 
-  it('opens confirmation alert and invokes store.removeTransaction upon confirming removal', async () => {
-    let confirmHandler: (() => Promise<void>) | undefined;
-
-    const presentAlertMock = vi.fn().mockResolvedValue(undefined);
-    vi.spyOn(alertController, 'create').mockImplementation(async (options: any) => {
-      const removeBtn = options.buttons.find((btn: any) => btn.role === 'confirm');
-      confirmHandler = removeBtn?.handler;
-      return {
-        present: presentAlertMock,
-      } as any;
-    });
-
+  it('stages removal immediately, shows undo toast, and commits removal when toast times out', async () => {
+    const toastHandle = createUndoToastHandle();
     const store = useTransactionStore();
-    const removeTransactionSpy = vi.spyOn(store, 'removeTransaction');
+    const stageSpy = vi.spyOn(store, 'stageTransactionRemoval');
+    const commitSpy = vi.spyOn(store, 'commitTransactionRemoval');
+    const undoSpy = vi.spyOn(store, 'undoTransactionRemoval');
 
     const wrapper = mount(SlideListItem, {
       props: {
@@ -96,36 +99,26 @@ describe('SlideListItem.vue', () => {
       },
     });
 
-    const options = wrapper.findAll('ion-item-option');
-    const removeOption = options[options.length - 1];
-    await removeOption.trigger('click');
+    await wrapper.find('[data-testid="transaction-remove-option"]').trigger('click');
     await flushPromises();
 
-    expect(presentAlertMock).toHaveBeenCalled();
-    expect(confirmHandler).toBeDefined();
+    expect(stageSpy).toHaveBeenCalledWith('tx-100');
+    expect(showUndoToastMock).toHaveBeenCalledWith('Transaction deleted');
+    expect(commitSpy).not.toHaveBeenCalled();
 
-    if (confirmHandler) {
-      await confirmHandler();
-      await flushPromises();
-    }
+    toastHandle.resolveDismiss({ role: 'timeout' });
+    await flushPromises();
 
-    expect(removeTransactionSpy).toHaveBeenCalledWith('tx-100');
+    expect(undoSpy).not.toHaveBeenCalled();
+    expect(commitSpy).toHaveBeenCalledWith('tx-100');
     expect(showErrorToastMock).not.toHaveBeenCalled();
   });
 
-  it('shows error toast when removeTransaction returns { success: false }', async () => {
-    let confirmHandler: (() => Promise<void>) | undefined;
-
-    vi.spyOn(alertController, 'create').mockImplementation(async (options: any) => {
-      const removeBtn = options.buttons.find((btn: any) => btn.role === 'confirm');
-      confirmHandler = removeBtn?.handler;
-      return {
-        present: vi.fn().mockResolvedValue(undefined),
-      } as any;
-    });
-
+  it('restores transaction without committing when undo toast is cancelled', async () => {
+    const toastHandle = createUndoToastHandle();
     const store = useTransactionStore();
-    vi.spyOn(store, 'removeTransaction').mockResolvedValue({ success: false });
+    const commitSpy = vi.spyOn(store, 'commitTransactionRemoval');
+    const undoSpy = vi.spyOn(store, 'undoTransactionRemoval');
 
     const wrapper = mount(SlideListItem, {
       props: {
@@ -138,15 +131,65 @@ describe('SlideListItem.vue', () => {
       },
     });
 
-    const options = wrapper.findAll('ion-item-option');
-    const removeOption = options[options.length - 1];
-    await removeOption.trigger('click');
+    await wrapper.find('[data-testid="transaction-remove-option"]').trigger('click');
+    await flushPromises();
 
-    if (confirmHandler) {
-      await confirmHandler();
-      await flushPromises();
-    }
+    toastHandle.resolveDismiss({ role: 'cancel' });
+    await flushPromises();
 
-    expect(showErrorToastMock).toHaveBeenCalledWith('Oops...Something went wrong');
+    expect(undoSpy).toHaveBeenCalledWith('tx-100');
+    expect(commitSpy).not.toHaveBeenCalled();
+    expect(showErrorToastMock).not.toHaveBeenCalled();
+  });
+
+  it('shows error toast when commitTransactionRemoval returns { success: false }', async () => {
+    const toastHandle = createUndoToastHandle();
+    const store = useTransactionStore();
+    vi.spyOn(store, 'commitTransactionRemoval').mockResolvedValue({ success: false });
+
+    const wrapper = mount(SlideListItem, {
+      props: {
+        transaction: sampleTransaction,
+      },
+      global: {
+        stubs: {
+          TransactionListItem: true,
+        },
+      },
+    });
+
+    await wrapper.find('[data-testid="transaction-remove-option"]').trigger('click');
+    await flushPromises();
+
+    toastHandle.resolveDismiss({ role: 'timeout' });
+    await flushPromises();
+
+    expect(showErrorToastMock).toHaveBeenCalledWith('Could not delete transaction. Please try again.');
+  });
+
+  it('commits without undoing on flush role and undoes cleanly if showUndoToast rejects', async () => {
+    const flushToast = createUndoToastHandle();
+    const store = useTransactionStore();
+    const commitSpy = vi.spyOn(store, 'commitTransactionRemoval');
+    const undoSpy = vi.spyOn(store, 'undoTransactionRemoval');
+
+    const wrapper = mount(SlideListItem, {
+      props: { transaction: sampleTransaction },
+      global: { stubs: { TransactionListItem: true } },
+    });
+
+    await wrapper.find('[data-testid="transaction-remove-option"]').trigger('click');
+    await flushPromises();
+    flushToast.resolveDismiss({ role: 'flush' });
+    await flushPromises();
+
+    expect(commitSpy).toHaveBeenCalledWith('tx-100');
+    expect(undoSpy).not.toHaveBeenCalled();
+
+    // If presenting the toast itself throws, undo immediately
+    showUndoToastMock.mockRejectedValueOnce(new Error('Overlay unavailable'));
+    await wrapper.find('[data-testid="transaction-remove-option"]').trigger('click');
+    await flushPromises();
+    expect(undoSpy).toHaveBeenCalledWith('tx-100');
   });
 });

@@ -58,6 +58,11 @@
   --ds-bg-on-brand: rgba(var(--ds-bg-on-brand-rgb), 0.14); /* chip on hero card */
   --ds-bg-danger-subtle: var(--ds-red-50);
 
+  /* Inverse (toasts) */
+  --ds-inverse-bg: var(--ds-neutral-900);
+  --ds-inverse-text: var(--ds-neutral-0);
+  --ds-inverse-action: var(--ds-green-300);
+
   /* Text */
   --ds-text-primary: var(--ds-neutral-800);
   --ds-text-secondary: var(--ds-neutral-600);
@@ -209,4 +214,7 @@
   --ds-icon-brand: #95d5b2;
   --ds-border-default: #2c3632;
   --ds-shadow-hero: 0 10px 24px -8px rgba(0, 0, 0, 0.6);
+  --ds-inverse-bg: #e8efeb;
+  --ds-inverse-text: #111614;
+  --ds-inverse-action: var(--ds-green-900);
 }

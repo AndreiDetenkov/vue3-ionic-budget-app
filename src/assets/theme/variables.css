@@ -73,3 +73,26 @@
 html {
   box-sizing: border-box;
 }
+
+ion-toast.ds-toast-undo {
+  --background: var(--ds-inverse-bg);
+  --color: var(--ds-inverse-text);
+  --border-radius: var(--ds-radius-md);
+  --box-shadow: var(--ds-shadow-md);
+  --button-color: var(--ds-inverse-action);
+  --min-height: var(--ds-tap-min);
+}
+
+ion-toast.ds-toast-undo::part(message) {
+  font-size: var(--ds-type-label-size);
+  font-weight: var(--ds-type-body-lg-weight);
+}
+
+ion-toast.ds-toast-undo::part(button) {
+  min-height: var(--ds-tap-min);
+  color: var(--ds-inverse-action);
+  font-size: var(--ds-type-label-size);
+  font-weight: var(--ds-type-title-weight);
+  text-transform: none;
+  letter-spacing: 0;
+}

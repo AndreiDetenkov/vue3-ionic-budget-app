@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import dayjs from 'dayjs';
 import { createInMemoryStorage, setStorage, type Category } from '@/core/storage';
+import { useReportStore } from '@/modules/reports';
 import { useTransactionStore } from './transactionStore';
 
 const foodCategory: Category = { id: 'cat-food', title: 'Food', icon: 'food' };
@@ -167,5 +168,222 @@ describe('useTransactionStore', () => {
     const store = useTransactionStore();
     expect('transactionItems' in store).toBe(false);
     expect('setTransactionItems' in store).toBe(false);
+  });
+
+  it('stages removal optimistically without touching storage and restores cleanly on undo', async () => {
+    const todayIso = dayjs().hour(10).minute(0).second(0).millisecond(0).toISOString();
+    const yesterdayIso = dayjs().subtract(1, 'day').hour(12).minute(0).second(0).millisecond(0).toISOString();
+
+    const storage = createInMemoryStorage({
+      categories: [foodCategory, housingCategory],
+      transactions: [
+        {
+          id: 'tx-today',
+          name: 'Coffee',
+          value: 50,
+          createdAt: todayIso,
+          categoryId: foodCategory.id,
+          category: foodCategory,
+        },
+        {
+          id: 'tx-yesterday',
+          name: 'Groceries',
+          value: 150,
+          createdAt: yesterdayIso,
+          categoryId: housingCategory.id,
+          category: housingCategory,
+        },
+      ],
+    });
+    const removeSpy = vi.spyOn(storage, 'removeTransaction');
+    setStorage(storage);
+
+    const store = useTransactionStore();
+    await store.getTransactionsByRange('month');
+
+    expect(store.stageTransactionRemoval('tx-today')).toBe(true);
+    expect(store.stageTransactionRemoval('tx-today')).toBe(false);
+    expect(store.transactions.map((t) => t.id)).toEqual(['tx-yesterday']);
+    expect(store.recentTransactions.today).toEqual([]);
+    expect(store.recentTransactions.yesterday.map((t) => t.id)).toEqual(['tx-yesterday']);
+    expect(Object.keys(store.transactionsByDate)).not.toContain(todayIso.split('T')[0]);
+    expect(store.total).toBe(150);
+    expect(removeSpy).not.toHaveBeenCalled();
+
+    store.undoTransactionRemoval('tx-today');
+    expect(store.transactions.map((t) => t.id)).toEqual(['tx-today', 'tx-yesterday']);
+    expect(store.total).toBe(200);
+    expect(removeSpy).not.toHaveBeenCalled();
+  });
+
+  it('commits staged removal silently, refreshes reports, and deduplicates repeat commits', async () => {
+    const todayIso = dayjs().hour(10).minute(0).second(0).millisecond(0).toISOString();
+    const storage = createInMemoryStorage({
+      categories: [foodCategory],
+      transactions: [
+        {
+          id: 'tx-1',
+          name: 'Coffee',
+          value: 100,
+          createdAt: todayIso,
+          categoryId: foodCategory.id,
+          category: foodCategory,
+        },
+      ],
+    });
+    const removeSpy = vi.spyOn(storage, 'removeTransaction');
+    setStorage(storage);
+
+    const store = useTransactionStore();
+    const reportStore = useReportStore();
+    const refreshReportsSpy = vi.spyOn(reportStore, 'refreshReports');
+    await store.getTransactionsByRange('month');
+
+    store.stageTransactionRemoval('tx-1');
+    const commitPromise = store.commitTransactionRemoval('tx-1');
+    const duplicatePromise = store.commitTransactionRemoval('tx-1');
+    expect(store.loading).toBe(false);
+
+    const [firstResult, secondResult] = await Promise.all([commitPromise, duplicatePromise]);
+    expect(firstResult).toEqual({ success: true });
+    expect(secondResult).toEqual({ success: true });
+    expect(removeSpy).toHaveBeenCalledTimes(1);
+    expect(removeSpy).toHaveBeenCalledWith('tx-1');
+    expect(refreshReportsSpy).toHaveBeenCalledTimes(1);
+    expect(store.loading).toBe(false);
+    expect(store.transactions).toEqual([]);
+    expect(store.pendingRemovalIds.size).toBe(0);
+
+    // After commit finishes, calling commit again is a no-op
+    expect(await store.commitTransactionRemoval('tx-1')).toEqual({ success: true });
+    expect(removeSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('restores transaction and returns { success: false } when commitTransactionRemoval fails', async () => {
+    const todayIso = dayjs().hour(10).minute(0).second(0).millisecond(0).toISOString();
+    const storage = createInMemoryStorage({
+      categories: [foodCategory],
+      transactions: [
+        {
+          id: 'tx-1',
+          name: 'Coffee',
+          value: 100,
+          createdAt: todayIso,
+          categoryId: foodCategory.id,
+          category: foodCategory,
+        },
+      ],
+    });
+    vi.spyOn(storage, 'removeTransaction').mockRejectedValueOnce(new Error('IndexedDB write failed'));
+    setStorage(storage);
+
+    const store = useTransactionStore();
+    await store.getTransactionsByRange('month');
+
+    store.stageTransactionRemoval('tx-1');
+    expect(store.transactions).toEqual([]);
+    expect(store.total).toBe(0);
+
+    const result = await store.commitTransactionRemoval('tx-1');
+    expect(result).toEqual({ success: false });
+    expect(store.error?.message).toContain('IndexedDB write failed');
+    expect(store.transactions.map((t) => t.id)).toEqual(['tx-1']);
+    expect(store.total).toBe(100);
+    expect(store.pendingRemovalIds.size).toBe(0);
+  });
+
+  it('tracks multiple staged removals independently and flushes remaining pending removals', async () => {
+    const todayIso = dayjs().hour(10).minute(0).second(0).millisecond(0).toISOString();
+    const storage = createInMemoryStorage({
+      categories: [foodCategory],
+      transactions: [
+        {
+          id: 'tx-1',
+          name: 'One',
+          value: 100,
+          createdAt: todayIso,
+          categoryId: foodCategory.id,
+          category: foodCategory,
+        },
+        {
+          id: 'tx-2',
+          name: 'Two',
+          value: 200,
+          createdAt: todayIso,
+          categoryId: foodCategory.id,
+          category: foodCategory,
+        },
+        {
+          id: 'tx-3',
+          name: 'Three',
+          value: 300,
+          createdAt: todayIso,
+          categoryId: foodCategory.id,
+          category: foodCategory,
+        },
+      ],
+    });
+    const removeSpy = vi.spyOn(storage, 'removeTransaction');
+    setStorage(storage);
+
+    const store = useTransactionStore();
+    const reportStore = useReportStore();
+    const refreshReportsSpy = vi.spyOn(reportStore, 'refreshReports');
+    await store.getTransactionsByRange('month');
+
+    store.stageTransactionRemoval('tx-1');
+    store.stageTransactionRemoval('tx-2');
+    store.stageTransactionRemoval('tx-3');
+    expect(store.transactions).toEqual([]);
+    expect(store.total).toBe(0);
+
+    store.undoTransactionRemoval('tx-2');
+    expect(store.transactions.map((t) => t.id)).toEqual(['tx-2']);
+    expect(store.total).toBe(200);
+
+    const inFlight = store.commitTransactionRemoval('tx-1', { skipReportRefresh: true });
+    await Promise.all([inFlight, store.flushPendingRemovals()]);
+
+    expect(removeSpy).toHaveBeenCalledTimes(2);
+    expect(removeSpy).toHaveBeenCalledWith('tx-1');
+    expect(removeSpy).toHaveBeenCalledWith('tx-3');
+    expect(removeSpy).not.toHaveBeenCalledWith('tx-2');
+    expect(refreshReportsSpy).toHaveBeenCalledTimes(1);
+    expect(store.transactions.map((t) => t.id)).toEqual(['tx-2']);
+    expect(store.total).toBe(200);
+    expect(store.pendingRemovalIds.size).toBe(0);
+  });
+
+  it('surfaces failed background flush result to a subsequent commitTransactionRemoval call', async () => {
+    const todayIso = dayjs().hour(10).minute(0).second(0).millisecond(0).toISOString();
+    const storage = createInMemoryStorage({
+      categories: [foodCategory],
+      transactions: [
+        {
+          id: 'tx-fail',
+          name: 'Coffee',
+          value: 100,
+          createdAt: todayIso,
+          categoryId: foodCategory.id,
+          category: foodCategory,
+        },
+      ],
+    });
+    vi.spyOn(storage, 'removeTransaction').mockRejectedValueOnce(new Error('Disk full'));
+    setStorage(storage);
+
+    const store = useTransactionStore();
+    await store.getTransactionsByRange('month');
+
+    store.stageTransactionRemoval('tx-fail');
+    await store.flushPendingRemovals();
+
+    // Transaction is restored locally
+    expect(store.transactions.map((t) => t.id)).toEqual(['tx-fail']);
+    expect(store.pendingRemovalIds.size).toBe(0);
+
+    // Late toast onDidDismiss('flush') still observes { success: false } once
+    expect(await store.commitTransactionRemoval('tx-fail')).toEqual({ success: false });
+    expect(await store.commitTransactionRemoval('tx-fail')).toEqual({ success: true });
   });
 });
