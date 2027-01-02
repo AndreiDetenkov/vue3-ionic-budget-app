@@ -46,7 +46,7 @@ The application runs autonomously in local-first mode with no required environme
   Last-Write-Wins JSON backup export/import (`mergeSnapshots`, `exportBackupJson`, `importBackupJson`).
   Tests inject `createInMemoryStorage(seed)` (`src/core/storage/inMemoryStorage.ts`) or `createLocalStorage()` via
   `setStorage()`, and test doubles via `setFirebaseCloud()`.
-- **Shared code** (`src/core/`): `BaseHeader`/`BaseRefresher`/`BackupModal` (with Google Sign-In, Sync Now, Sign out, and JSON backup) components, the `useToast` composable (programmatic `toastController` with `showErrorToast`/`showSuccessToast`, see `docs/features/toast-notifications.md`; use it instead of `<ion-toast>` in templates), and utils for dayjs date ranges and amount formatting.
+- **Shared code** (`src/core/`): `BaseHeader`/`BaseRefresher`/`BackupModal` (with Google Sign-In, Sync Now, Sign out, and JSON backup) components, the `useToast` composable (programmatic `toastController` with `showErrorToast`/`showSuccessToast`/`showUndoToast`, see `docs/adr/0002-programmatic-toasts-and-deferred-undo.md`; use it instead of `<ion-toast>` in templates), and utils for dayjs date ranges and amount formatting.
 - **Build**: `vite.config.ts` splits vendor chunks (`vue-vendor`, `ionic-vendor`, `utils`, `firebase-vendor`).
 
 ## Conventions

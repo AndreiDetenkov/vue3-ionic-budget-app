@@ -64,7 +64,7 @@
 | `BackupModal`                            | `src/core/components/BackupModal.vue`                                | ✅ Токены DS v2 (`--ds-bg-app`, `--ds-space-*`, `--ds-type-*`, `--ds-text-*`) для бэкапа и облачной синхронизации |
 | `TransactionForm`                        | `src/modules/transactions/components/TransactionForm.vue`            | ✅ Общая форма для `AddTransactionForm` и `UpdateItemModal`  |
 | `CategoriesForm`                         | `src/modules/categories/components/CategoriesForm.vue`               | ✅ `role="radiogroup"`, `<button role="radio">`, стрелки, цвета категорий |
-| `TransactionList` / `TransactionListItem` / `SlideListItem` | `src/modules/transactions/components/`                | ✅ Карточные строки, свайп Edit/Remove (skeleton/Undo — P1)  |
+| `TransactionList` / `TransactionListItem` / `SlideListItem` / `TransactionListSkeleton` | `src/modules/transactions/components/` | ✅ Карточные строки, свайп Edit/Remove, оптимистичный Undo-toast (5 с), skeleton-загрузка |
 | `ReportFilters` / `ReportList` / `ReportListHeader` / `ReportListItem` | `src/modules/reports/components/`       | ✅ Однострочный pill-трек (`role="group"`, `aria-pressed`), сортировка по сумме, полоса доли |
 | `TabsPage`                               | `src/views/TabsPage.vue`                                             | ✅ `tab="reports"`, `--ds-bg-selected`, `--ds-type-caption-size` (FAB-кнопка «Добавить» — P1) |
 
@@ -401,7 +401,7 @@
 8. Сравнение с прошлым месяцем в hero.
 9. Режим приватности (глаз из v1).
 10. Центральная кнопка «Добавить» в таб-баре, экран добавления как sheet.
-11. Undo вместо alert при удалении; skeleton-загрузка.
+11. ✅ Undo вместо alert при удалении; skeleton-загрузка.
 12. Сумма за день в разделителях дат; поиск в «Все транзакции».
 
 **P2 — развитие**
