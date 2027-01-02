@@ -83,7 +83,7 @@ describe('ReportsPage.vue', () => {
     expect(wrapper.find('[data-testid="reports-total-amount"]').text()).toBe('1 500');
   });
 
-  it('renders shared TotalAmountCard and updates subtitle and period chip when switching report periods', async () => {
+  it('renders shared TotalAmountCard and updates subtitle and period label when switching report periods', async () => {
     setStorage(
       createInMemoryStorage({
         categories: [foodCategory],
